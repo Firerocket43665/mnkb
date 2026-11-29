@@ -1,0 +1,3055 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>模拟恐怖制作模拟器1.0</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  :root{--blue:#1a73e8;--green:#34a853;--red:#ea4335;--yellow:#fbbc05;--bg:#fafafa;--card:#fff;--text:#202124;--sub:#5f6368;--divider:#e8eaed}
+  html,body{height:100%;font-family:"Roboto",system-ui,sans-serif;background:#0a0a0a;overflow:hidden}
+  body{display:block}
+  #desktop{display:flex;flex-direction:row;height:100%;width:100%;align-items:center;justify-content:center;gap:28px;padding:20px 24px}
+  /* phone bezel */
+  #phone-wrap{height:100%;max-height:900px;aspect-ratio:450/892;flex:none;background:#1c1c1e;border-radius:38px;padding:10px;box-shadow:0 0 0 2px #3a3a3c,0 24px 70px rgba(0,0,0,.7),inset 0 0 3px #555;position:relative}
+  #phone-wrap::before,#phone-wrap::after{display:none!important}
+  #phone{position:relative;width:100%;height:100%;background:var(--bg);overflow:hidden;display:flex;flex-direction:column;border-radius:28px}
+  @media(min-width:420px) and (min-height:900px){#phone-wrap{padding:11px}}
+
+  /* console panel */
+  #console{width:340px;max-width:38vw;height:100%;max-height:900px;flex:1 1 auto;background:#161618;border:1px solid #2a2a2d;border-radius:16px;display:flex;flex-direction:column;overflow:hidden;color:#e8eaed}
+  #console .cs-head{padding:14px 16px;font-size:15px;font-weight:600;border-bottom:1px solid #2a2a2d;display:flex;align-items:center;gap:8px;flex:none;background:#1c1c1e}
+  #console .cs-head .dot{width:8px;height:8px;border-radius:50%;background:#34a853}
+  #console .cs-tabs{flex:none;display:flex;border-bottom:1px solid #2a2a2d;background:#18181a}
+  #console .cs-tab{flex:1;cursor:pointer;text-align:center;padding:10px 8px;font-size:12px;font-weight:600;color:#9aa0a6;border-bottom:2px solid transparent;letter-spacing:.3px}
+  #console .cs-tab.active{color:#8ab4f8;border-bottom-color:#8ab4f8}
+  #console .cs-body{flex:1;overflow-y:auto;padding:6px 0}
+  #console .cs-panel{display:none}
+  #console .cs-panel.active{display:block}
+  .cs-page{display:none}
+  .cs-page.active{display:block}
+  .cs-logwrap{flex:none;border-top:1px solid #2a2a2d}
+  .cs-logwrap>h3{margin:0;padding:8px 16px 4px;font-size:11px;letter-spacing:.4px;text-transform:uppercase;color:#8ab4f8;font-weight:600}
+  .cs-sec{border-bottom:1px solid #232326}
+  .cs-sec>h3{margin:0;padding:12px 16px 8px;font-size:12px;letter-spacing:.4px;text-transform:uppercase;color:#8ab4f8;font-weight:600}
+  .cs-field{padding:6px 16px}
+  .cs-field label{display:block;font-size:11px;color:#9aa0a6;margin-bottom:4px}
+  .cs-field input,.cs-field select,.cs-field textarea{width:100%;background:#0e0e10;border:1px solid #333;border-radius:8px;color:#e8eaed;font-size:13px;padding:8px 10px;font-family:inherit;outline:none}
+  #cs-pad{min-height:220px;resize:vertical;line-height:1.5;font-size:13px}
+  .cs-field textarea{resize:vertical;min-height:70px;line-height:1.5}
+  .cs-field input:focus,.cs-field select:focus,.cs-field textarea:focus{border-color:#8ab4f8}
+  .cs-row{display:flex;gap:8px;padding:6px 16px}
+  .cs-btn{flex:1;cursor:pointer;border:none;border-radius:8px;padding:9px 10px;font-size:13px;font-weight:500;background:#8ab4f8;color:#111}
+  .cs-btn:active{filter:brightness(.9)}
+  .cs-btn.ghost{background:#2a2a2d;color:#e8eaed}
+  .cs-btn.green{background:#34a853;color:#fff}
+  .cs-hint{padding:2px 16px 10px;font-size:11px;color:#80868b;line-height:1.5}
+  .cs-time3{display:flex;align-items:center;gap:6px}
+  .cs-time3 input{flex:1;min-width:0;text-align:center;background:#0e0e10;border:1px solid #333;border-radius:8px;color:#e8eaed;font-size:14px;padding:8px 6px;outline:none}
+  .cs-time3 input:focus{border-color:#8ab4f8}
+  .cs-colon{color:#9aa0a6;font-size:14px;font-weight:600}
+  .cs-toasts{margin-left:auto;display:flex;flex-direction:column;gap:6px;align-items:flex-end;position:relative;z-index:30}
+  .cs-toast{background:#2ea44f;color:#fff;font-size:11px;font-weight:600;padding:6px 10px;border-radius:8px;max-width:190px;line-height:1.4;opacity:0;transform:translateX(16px);transition:opacity .2s,transform .2s;box-shadow:0 4px 12px rgba(0,0,0,.35)}
+  .cs-toast.show{opacity:1;transform:translateX(0)}
+  .cs-toast.err{background:#d93025}
+  .cs-log{padding:0 16px 10px;font-size:11px;color:#81c995;max-height:120px;overflow-y:auto;line-height:1.6;white-space:pre-wrap}
+
+  /* status bar */
+  #statusbar{height:30px;padding:4px 14px 0;display:flex;align-items:center;justify-content:space-between;font-size:13px;color:#000;font-weight:500;z-index:50;flex:none;background:transparent;position:relative;transition:color .2s,background .2s}
+  #statusbar.dark{color:#fff}
+  #statusbar.dark svg{fill:#fff}
+  #statusbar.hidden-icons .sb-right{opacity:0}
+  #statusbar.hidden-clock #sb-time{opacity:0}
+  .sb-right{display:flex;align-items:center;gap:5px}
+  .nosim{font-size:11px;opacity:.85}
+  #sb-batt-pct{font-size:11px;font-weight:500;margin-left:2px}
+  .batt-ico{display:inline-block;vertical-align:middle;position:relative;width:12px;height:12px;border:1.5px solid currentColor;border-radius:2px;box-sizing:border-box}
+  .batt-ico::after{content:"";position:absolute;top:3px;right:-3px;width:2px;height:4px;background:currentColor;border-radius:0 1px 1px 0}
+  .batt-ico>i{position:absolute;left:1px;top:1px;bottom:1px;width:calc(100% - 2px);background:currentColor;transform-origin:left;transition:width .3s}
+  .batt-ico.low>i{background:var(--red)}
+  #statusbar.dark .batt-ico.low>i{background:#ff6b6b}
+  /* low battery dialog */
+  #lowbatt{position:absolute;inset:0;z-index:130;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;padding:24px}
+  #lowbatt.active{display:flex}
+  .lb-card{width:100%;background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.4);max-width:300px}
+  .lb-body{padding:22px 20px 8px;text-align:center}
+  .lb-body .lb-ic{font-size:34px;color:var(--red)}
+  .lb-body .lb-t{font-size:17px;font-weight:500;color:var(--text);margin-top:10px}
+  .lb-body .lb-x{font-size:13px;color:var(--sub);margin-top:6px;line-height:1.5}
+  .lb-acts{display:flex;justify-content:flex-end;gap:8px;padding:12px 16px}
+  .lb-btn{padding:8px 16px;border-radius:6px;font-size:14px;font-weight:500;cursor:pointer;color:var(--blue)}
+  .lb-btn:active{opacity:.7}
+  .ic{display:inline-block;vertical-align:middle}
+
+  #screen{flex:1;position:relative;overflow:hidden}
+
+  /* home */
+  #home{position:absolute;inset:0;padding:14px 18px 0;background:linear-gradient(160deg,#e8f0fe 0%,#fafafa 40%,#f1f3f4 100%);display:flex;flex-direction:column}
+  .clock-widget{text-align:center;margin:14px 0 26px}
+  .clock-widget .big{font-size:46px;font-weight:300;color:#202124;letter-spacing:1px}
+  .clock-widget .date{font-size:13px;color:#5f6368;margin-top:2px}
+  .app-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px 8px;align-content:start}
+  .app{display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer}
+  .app .icon{width:52px;height:52px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:26px;color:#fff;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+  .app .label{font-size:11px;color:#3c4043;text-align:center}
+  .dock{margin-top:auto;padding-bottom:8px}
+
+  /* app page */
+  .app-page{position:absolute;inset:0;background:var(--bg);display:none;flex-direction:column;z-index:20;animation:su .25s ease}
+  .app-page.active{display:flex}
+  @keyframes su{from{transform:translateY(24px);opacity:0}to{transform:translateY(0);opacity:1}}
+  .app-bar{height:54px;display:flex;align-items:center;padding:0 8px;background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.08);gap:6px;flex:none;z-index:2}
+  .app-bar .title{font-size:19px;font-weight:500;color:var(--text);margin-left:6px;flex:1}
+  .icon-btn{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#3c4043;font-size:20px}
+  .icon-btn:active{background:rgba(0,0,0,.06)}
+  .page-body{flex:1;overflow-y:auto}
+
+  /* settings */
+  .set-group{padding:8px 0}
+  .set-item{display:flex;align-items:center;padding:14px 16px;gap:14px;cursor:pointer;background:var(--card)}
+  .set-item:active{background:#f1f3f4}
+  .set-item .s-ic{width:24px;text-align:center;font-size:18px}
+  .set-item .s-txt{flex:1}
+  .set-item .s-txt .t1{font-size:15px;color:var(--text)}
+  .set-item .s-txt .t2{font-size:12px;color:var(--sub);margin-top:1px}
+  .set-item .s-val{font-size:13px;color:var(--sub)}
+  .set-subtitle{padding:16px 16px 6px;font-size:13px;color:var(--blue);font-weight:500}
+  .group-gap{height:8px}
+  .switch{width:34px;height:14px;border-radius:7px;background:#dadce0;position:relative;transition:.2s}
+  .switch.on{background:#a8c7fa}
+  .switch::after{content:"";position:absolute;top:-3px;left:0;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:.2s}
+  .switch.on::after{left:14px;background:var(--blue)}
+  .switch.disabled{opacity:.4}
+
+  /* phone */
+  .dial-num{text-align:center;font-size:30px;font-weight:300;min-height:44px;color:#202124;padding:10px 0;letter-spacing:2px}
+  .dial-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 30px;max-width:280px;margin:10px auto 0}
+  .dial-key{display:flex;flex-direction:column;align-items:center;justify-content:center;height:60px;cursor:pointer;border-radius:50%}
+  .dial-key:active{background:#f1f3f4}
+  .dial-key .n{font-size:26px;font-weight:400;color:#202124}
+  .dial-key .l{font-size:10px;color:var(--sub);height:12px;letter-spacing:1px}
+  .dial-call{width:60px;height:60px;border-radius:50%;background:var(--green);color:#fff;font-size:26px;margin:22px auto;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+  .dial-del{width:60px;height:60px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:22px;color:#3c4043;margin:22px auto 0}
+
+  /* outgoing call */
+  #outcall{position:absolute;inset:0;z-index:122;background:linear-gradient(165deg,#0b57d0,#174ea6 55%,#202124);display:none;flex-direction:column;align-items:center;justify-content:center;color:#fff}
+  #outcall.active{display:flex}
+  .oc-avatar{width:88px;height:88px;border-radius:50%;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-size:36px;margin-bottom:16px}
+  .oc-name{font-size:24px;font-weight:300}
+  .oc-num{font-size:14px;opacity:.75;margin-top:4px}
+  .oc-status{font-size:13px;opacity:.7;margin-top:16px}
+  .oc-actions{display:flex;gap:56px;margin-top:48px}
+  .oc-btn{width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px;cursor:pointer;color:#fff}
+  .oc-btn.end{background:var(--red)}
+  .oc-btn.spk{background:rgba(255,255,255,.22);font-size:14px}
+  .oc-btn:active{opacity:.8}
+
+  /* messages */
+  .msg-item{display:flex;gap:12px;padding:14px 16px;align-items:center;cursor:pointer;background:var(--card);border-bottom:1px solid var(--divider)}
+  .msg-item .avatar{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px;flex:none}
+  .msg-item .m-main{flex:1;min-width:0}
+  .msg-item .m-top{display:flex;justify-content:space-between}
+  .msg-item .m-name{font-size:15px;font-weight:500;color:var(--text)}
+  .msg-item .m-time{font-size:11px;color:var(--sub)}
+  .msg-item .m-prev{font-size:13px;color:var(--sub);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .chat{padding:14px 12px;display:flex;flex-direction:column;gap:8px}
+  .bubble{max-width:75%;padding:8px 12px;border-radius:14px;font-size:14px;line-height:1.4}
+  .bubble.them{background:#f1f3f4;color:#202124;align-self:flex-start;border-bottom-left-radius:3px}
+  .bubble.me{background:var(--blue);color:#fff;align-self:flex-end;border-bottom-right-radius:3px}
+
+  /* clock */
+  .tabs{display:flex;background:var(--card);flex:none}
+  .tab{flex:1;text-align:center;padding:14px 0;font-size:13px;color:var(--sub);cursor:pointer;border-bottom:2px solid transparent}
+  .tab.active{color:var(--blue);border-bottom-color:var(--blue);font-weight:500}
+  .clock-body{padding:30px 16px;text-align:center}
+  .clock-body .big-time{font-size:48px;font-weight:300;color:#202124}
+  .clock-body .stop-t{font-size:44px;font-weight:300;color:#202124;font-variant-numeric:tabular-nums}
+  .btn-row{display:flex;gap:20px;justify-content:center;margin-top:30px}
+  .rbtn{padding:10px 28px;border-radius:20px;font-size:14px;cursor:pointer;border:1px solid #dadce0;color:var(--text);background:var(--card)}
+  .rbtn.primary{background:var(--blue);color:#fff;border-color:var(--blue)}
+  .rbtn:active{opacity:.8}
+  .tz-item{display:flex;justify-content:space-between;padding:16px;background:var(--card);border-bottom:1px solid var(--divider)}
+  .tz-item .c{font-size:22px;font-weight:300}
+  .tz-item .z{font-size:13px;color:var(--sub)}
+
+  /* files */
+  .file-item{display:flex;align-items:center;gap:14px;padding:14px 16px;background:var(--card);border-bottom:1px solid var(--divider);cursor:pointer}
+  .file-item .f-ic{font-size:22px}
+  .file-item .f-name{flex:1;font-size:14px;color:var(--text)}
+  .file-item .f-size{font-size:12px;color:var(--sub)}
+  .crumb{padding:10px 16px;font-size:12px;color:var(--sub);background:var(--card);border-bottom:1px solid var(--divider)}
+
+  /* about/developer */
+  .about-hero{text-align:center;padding:26px 16px 18px;background:var(--card)}
+  .about-hero .robot{font-size:44px}
+  .about-hero .ver{font-size:17px;color:var(--text);margin-top:8px;font-weight:500}
+  .about-hero .model{font-size:12px;color:var(--sub);margin-top:2px}
+  .mem-wrap{padding:16px}
+  .mem-bar{height:8px;border-radius:4px;background:#e8eaed;overflow:hidden;margin:8px 0 4px}
+  .mem-bar>i{display:block;height:100%;background:var(--blue);border-radius:4px}
+  .mem-row{font-size:13px;color:var(--text);margin-top:12px}
+  .mem-row .lbl{display:flex;justify-content:space-between;margin-bottom:2px}
+  .mem-row .lbl span:last-child{color:var(--sub)}
+
+  /* quick settings */
+  #shade{position:absolute;top:0;left:0;right:0;z-index:60;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);transform:translateY(-105%);transition:transform .3s cubic-bezier(.2,.8,.2,1);border-bottom-left-radius:16px;border-bottom-right-radius:16px;box-shadow:0 6px 20px rgba(0,0,0,.15);padding:10px 16px 16px}
+  #shade.open{transform:translateY(0)}
+  .shade-handle{width:32px;height:4px;border-radius:2px;background:#dadce0;margin:2px auto 12px}
+  .qs-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}
+  .qs{aspect-ratio:1/.8;border-radius:14px;background:#f1f3f4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;font-size:11px;color:#3c4043}
+  .qs .q-ic{font-size:20px}
+  .qs.on{background:var(--blue);color:#fff}
+  .qs.disabled{opacity:.4;cursor:not-allowed}
+  .shade-notif{font-size:12px;color:var(--sub);text-align:center;padding-top:6px;border-top:1px solid var(--divider)}
+
+  /* nav bar */
+  #navbar{height:46px;flex:none;display:flex;align-items:center;justify-content:space-around;background:var(--bg);border-top:1px solid var(--divider);z-index:50}
+  .nav-key{width:44px;height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .nav-key svg{width:18px;height:18px;fill:#3c4043}
+  .nav-key:active{opacity:.5}
+
+  /* ===== Team ===== */
+  #page-team .page-body{background:#ededed}
+  .tm-search{padding:8px 10px;background:#ededed}
+  .tm-search .box{background:#fff;border-radius:6px;padding:8px 12px;font-size:13px;color:#9aa0a6;text-align:center}
+  .tm-row{display:flex;gap:12px;padding:12px 14px;background:#fff;border-bottom:1px solid var(--divider);cursor:pointer;align-items:center}
+  .tm-row:active{background:#f5f5f5}
+  .tm-avatar{width:46px;height:46px;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px;flex:none;position:relative}
+  .tm-main{flex:1;min-width:0}
+  .tm-top{display:flex;justify-content:space-between;align-items:baseline}
+  .tm-name{font-size:15px;color:var(--text);font-weight:500}
+  .tm-time{font-size:11px;color:var(--sub)}
+  .tm-prev{font-size:13px;color:var(--sub);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tm-badge{position:absolute;top:-5px;right:-5px;background:var(--red);color:#fff;font-size:10px;border-radius:9px;padding:1px 5px;line-height:1.4}
+  .tm-dot{width:8px;height:8px;border-radius:50%;background:var(--red);flex:none}
+  .tm-me{display:flex;align-items:center;gap:14px;padding:20px 16px;background:#fff}
+  .tm-me .big-av{width:58px;height:58px;border-radius:8px;background:linear-gradient(135deg,#ff7043,#f4511e);color:#fff;display:flex;align-items:center;justify-content:center;font-size:26px;flex:none}
+  .tm-me .nm{font-size:18px;font-weight:500;color:var(--text)}
+  .tm-me .id{font-size:12px;color:var(--sub);margin-top:4px;line-height:1.6}
+  .tm-wallet{margin:8px 0;background:#fff;padding:16px;text-align:center}
+  .tm-wallet .lbl{font-size:12px;color:var(--sub)}
+  .tm-wallet .amt{font-size:26px;font-weight:300;color:var(--text);margin-top:6px}
+  .tm-wallet .cur{font-size:13px;color:var(--sub);margin-left:4px}
+  .tm-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px 8px;background:#fff;padding:18px 8px}
+  .tm-fn{display:flex;flex-direction:column;align-items:center;gap:7px;cursor:pointer}
+  .tm-fn .fic{width:44px;height:44px;border-radius:12px;background:#f1f3f4;display:flex;align-items:center;justify-content:center;font-size:21px}
+  .tm-fn:active .fic{background:#e2e6ea}
+  .tm-fn .flb{font-size:11px;color:#3c4043}
+  #sms-body.in-chat,#team-body.in-chat{display:flex;flex-direction:column;overflow:hidden}
+  #sms-body.in-chat .chat,#team-body.in-chat .chat{flex:1;overflow-y:auto}
+  #sms-body.in-chat .tm-input-bar,#team-body.in-chat .tm-input-bar,#sms-body.in-chat>[data-inputbar]{flex:none}
+  /* 底部输入框默认整条隐藏，只有进入会话(in-chat)时才显示并固定在底部；预览条在键盘上方显示输入内容 */
+  .tm-input-bar,[data-inputbar]{display:none !important;}
+  #sms-body.in-chat .tm-input-bar,
+  #team-body.in-chat .tm-input-bar,
+  #sms-body.in-chat>[data-inputbar]{display:flex !important;}
+  #sms-body.in-chat .chat,#team-body.in-chat .chat{cursor:text}
+  .tm-input-bar{display:flex;gap:8px;padding:10px 12px;align-items:center;border-top:1px solid var(--divider);background:#f7f7f7}
+  .tm-input-bar .fld{flex:1;background:#fff;border-radius:6px;padding:10px 12px;font-size:13px;color:#9aa0a6;border:1px solid #dadce0;min-width:0;white-space:nowrap;overflow:hidden}
+  .tm-input-bar .snd{background:#07c160;color:#fff;border-radius:6px;padding:9px 16px;font-size:13px;cursor:pointer;flex:none}
+  .tm-tabbar{display:flex;background:#f7f7f7;border-top:1px solid var(--divider);flex:none}
+  .tm-tabbar .t{flex:1;text-align:center;padding:7px 0 6px;font-size:10px;color:#8a8a8a;cursor:pointer}
+  .tm-tabbar .t .ti{font-size:20px;display:block;line-height:1.3}
+  .tm-tabbar .t.on{color:#07c160}
+
+  /* recents */
+  #recents{position:absolute;inset:0;background:rgba(0,0,0,.55);z-index:70;display:none;flex-direction:column;justify-content:center;padding:30px 20px;gap:16px}
+  #recents.open{display:flex}
+  .rec-card{background:#fff;border-radius:12px;height:180px;display:flex;align-items:center;justify-content:center;font-size:16px;color:#3c4043;box-shadow:0 8px 24px rgba(0,0,0,.3);cursor:pointer}
+
+  /* WiFi password panel */
+  #wifipanel{position:absolute;inset:0;z-index:106;background:var(--bg);display:none;flex-direction:column;animation:su .2s ease}
+  #wifipanel.active{display:flex}
+  .wifi-pwd-item{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;background:var(--card);border-bottom:1px solid var(--divider)}
+  .wifi-pwd-item .w-name{font-size:14px;color:var(--text)}
+  .wifi-pwd-item .w-pwd{font-size:13px;color:var(--sub);font-family:monospace}
+  .wifi-pwd-item .w-open{font-size:12px;color:var(--green)}
+  /* WiFi password dialog */
+  #pwdmask{position:absolute;inset:0;z-index:120;background:rgba(0,0,0,.4);display:none;align-items:center;justify-content:center}
+  #pwdmask.open{display:flex}
+  #pwddialog{width:82%;max-width:300px;background:var(--card);border-radius:12px;padding:20px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+  .pd-title{font-size:17px;color:var(--text);font-weight:500}
+  .pd-ssid{font-size:13px;color:var(--sub);margin-top:4px}
+  .pd-input{margin-top:16px}
+  .pd-input input{width:100%;padding:10px 12px;border:1px solid #dadce0;border-radius:8px;font-size:14px;outline:none;color:var(--text);background:#fff;cursor:pointer}
+  .pd-input input:focus{border-color:var(--blue)}
+  .pd-actions{margin-top:18px;display:flex;gap:12px;justify-content:flex-end}
+  /* WiFi list state */
+  .wifi-lock{font-size:12px;color:var(--sub);margin-left:6px}
+  .wifi-connected{font-size:12px;color:var(--blue)}
+  /* watermark */
+  #watermark{position:absolute;right:8px;bottom:52px;z-index:90;font-size:9px;color:rgba(0,0,0,.28);pointer-events:none;text-align:right;line-height:1.3;max-width:130px}
+
+  /* toast */
+  .toast{position:absolute;left:50%;bottom:70px;transform:translateX(-50%);background:#323232;color:#fff;padding:10px 18px;border-radius:20px;font-size:13px;z-index:100;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
+  .toast.show{opacity:1}
+
+  /* ===== browser ===== */
+  #page-browser .app-bar .icon-btn:last-child{margin-left:auto;font-size:18px}
+  #br-urlbar{flex:none;display:flex;gap:8px;padding:8px 10px;background:var(--card);border-bottom:1px solid var(--divider)}
+  #br-url{flex:1;background:var(--bg);border-radius:16px;padding:8px 14px;font-size:13px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:text}
+  #br-go{flex:none;background:#1a73e8;color:#fff;border-radius:16px;padding:8px 16px;font-size:13px;font-weight:600;cursor:pointer}
+  #br-go:active{opacity:.8}
+  #br-bookmarks{flex:none;display:flex;gap:0;overflow-x:auto;padding:8px 6px;background:var(--card);border-bottom:1px solid var(--divider);scrollbar-width:none}
+  #br-bookmarks::-webkit-scrollbar{display:none}
+  .br-bm{flex:none;width:60px;text-align:center;cursor:pointer;padding:2px 4px}
+  .br-bm .bm-ic{width:44px;height:44px;border-radius:12px;background:#eef1f5;display:flex;align-items:center;justify-content:center;font-size:22px;margin:0 auto 4px}
+  .br-bm .bm-nm{font-size:10px;color:var(--text);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #br-body{background:#fff}
+  .br-page{padding:16px;font-size:14px;color:#202124;line-height:1.6}
+  .br-page h1{font-size:20px;margin:0 0 10px}
+  .br-page h2{font-size:17px;margin:0 0 8px}
+  .br-page h3{font-size:15px;margin:12px 0 6px}
+  .br-page p{margin:0 0 10px}
+  .br-page a{color:#1a73e8;cursor:pointer;text-decoration:underline}
+  .br-page img{max-width:100%;border-radius:8px}
+  .br-page ul,.br-page ol{margin:0 0 10px 18px}
+  .br-home-hero{text-align:center;padding:24px 0 8px}
+  .br-home-hero .g-logo{font-size:40px;font-weight:700;color:#4285f4;letter-spacing:-2px}
+  .br-home-hero .g-logo span:nth-child(2){color:#ea4335}.br-home-hero .g-logo span:nth-child(3){color:#fbbc05}.br-home-hero .g-logo span:nth-child(4){color:#4285f4}.br-home-hero .g-logo span:nth-child(5){color:#34a853}.br-home-hero .g-logo span:nth-child(6){color:#ea4335}
+  .br-search-fake{margin:14px 0;background:#fff;border:1px solid #dadce0;border-radius:20px;padding:10px 16px;color:#9aa0a6;font-size:13px;text-align:left;cursor:text}
+  .br-appgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 6px;margin-top:8px}
+  .br-appgrid .ba{text-align:center;cursor:pointer}
+  .br-appgrid .ba .ba-ic{width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:24px;color:#fff;margin:0 auto 4px}
+  .br-appgrid .ba .ba-nm{font-size:11px;color:#3c4043}
+  .br-prod{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid #eee;cursor:pointer}
+  .br-prod .p-ic{width:56px;height:56px;border-radius:8px;background:#f1f3f4;display:flex;align-items:center;justify-content:center;font-size:26px;flex:none}
+  .br-prod .p-info{flex:1}
+  .br-prod .p-name{font-size:14px;color:#202124}
+  .br-prod .p-price{color:#ea4335;font-weight:600;margin-top:2px}
+  .br-prod .p-btn{margin-top:4px;display:inline-block;background:#ff9800;color:#fff;font-size:12px;padding:3px 10px;border-radius:10px}
+  .br-dl-btn{display:inline-block;background:#1a73e8;color:#fff;padding:8px 18px;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;margin:8px 0}
+  .br-dl-btn:active{opacity:.8}
+  .br-upload{display:inline-block;background:#34a853;color:#fff;padding:8px 16px;border-radius:8px;font-size:13px;cursor:pointer;margin:8px 0}
+  .br-feed-video{width:100%;max-height:220px;background:#000;border-radius:8px;margin:8px 0;display:block;object-fit:cover}
+  .br-note{background:#f1f3f4;border-radius:8px;padding:10px 12px;font-size:12px;color:#5f6368;margin-top:8px}
+  #cs-bm-list .cs-bm-row{display:flex;align-items:center;gap:8px;padding:8px;border:1px solid var(--divider);border-radius:8px;margin-bottom:6px;font-size:12px;color:var(--text)}
+  #cs-bm-list .cs-bm-row .bm-ic{width:26px;height:26px;border-radius:6px;background:#eef1f5;display:flex;align-items:center;justify-content:center;font-size:14px;flex:none}
+  #cs-bm-list .cs-bm-row .bm-info{flex:1;overflow:hidden}
+  #cs-bm-list .cs-bm-row .bm-t{font-weight:600}
+  #cs-bm-list .cs-bm-row .bm-u{color:var(--sub);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #cs-bm-list .cs-bm-row .bm-del{color:#ea4335;cursor:pointer;font-size:11px;flex:none;padding:2px 6px;border:1px solid #ea4335;border-radius:6px}
+  #cs-bm-list .cs-bm-row .bm-del.locked{color:#9aa0a6;border-color:#3a3a3d;cursor:default}
+
+  /* ===== installer ===== */
+  #installer{position:absolute;inset:0;z-index:110;background:var(--bg);display:none;flex-direction:column;animation:su .25s ease}
+  #installer.active{display:flex}
+  .inst-body{flex:1;padding:24px 20px;overflow-y:auto}
+  .inst-icon{width:72px;height:72px;border-radius:16px;background:linear-gradient(135deg,#4285f4,#34a853);display:flex;align-items:center;justify-content:center;font-size:34px;color:#fff;margin:10px auto 16px}
+  .inst-name{text-align:center;font-size:18px;font-weight:500;color:var(--text)}
+  .inst-size{text-align:center;font-size:13px;color:var(--sub);margin-top:4px}
+  .inst-info{margin-top:24px;background:var(--card);border-radius:8px;padding:4px 0}
+  .inst-info .row{display:flex;padding:12px 16px;font-size:13px;border-bottom:1px solid var(--divider)}
+  .inst-info .row:last-child{border-bottom:none}
+  .inst-info .row .k{color:var(--sub);width:96px;flex:none}
+  .inst-info .row .v{color:var(--text);flex:1}
+  .inst-perm{margin-top:14px;background:var(--card);border-radius:8px;padding:12px 16px;font-size:13px;color:var(--sub)}
+  .inst-perm b{color:var(--text);display:block;margin-bottom:6px;font-size:13px}
+  .inst-perm li{margin-left:16px;line-height:1.7}
+  .inst-actions{margin-top:24px;display:flex;gap:12px;justify-content:center}
+  .inst-btn{padding:10px 32px;border-radius:20px;font-size:14px;cursor:pointer;border:1px solid var(--blue);color:var(--blue);background:transparent}
+  .inst-btn.solid{background:var(--blue);color:#fff}
+  .inst-btn:active{opacity:.8}
+  .inst-progress{display:none;text-align:center;margin-top:24px}
+  .inst-progress .bar{height:4px;background:#e8eaed;border-radius:2px;overflow:hidden;margin-top:10px}
+  .inst-progress .bar>i{display:block;height:100%;width:0;background:var(--blue);transition:width .15s}
+  .inst-done{display:none;text-align:center;margin-top:24px}
+  .inst-done .check{width:56px;height:56px;border-radius:50%;background:var(--green);color:#fff;font-size:28px;display:flex;align-items:center;justify-content:center;margin:0 auto 12px}
+  .inst-done .txt{font-size:15px;color:var(--text)}
+  .inst-done .btn-row2{display:flex;gap:12px;justify-content:center;margin-top:22px}
+
+  /* ===== Debug app ===== */
+  #debugapp{position:absolute;inset:0;z-index:105;background:var(--bg);display:none;flex-direction:column;animation:su .25s ease}
+  #debugapp.active{display:flex}
+  #kukuapp{position:absolute;inset:0;z-index:105;background:var(--bg);display:none;flex-direction:column;animation:su .25s ease}
+  #kukuapp.active{display:flex}
+  .debug-menu{padding:8px 0}
+  .debug-item{display:flex;align-items:center;gap:14px;padding:16px;background:var(--card);border-bottom:1px solid var(--divider);cursor:pointer}
+  .debug-item:active{background:#f1f3f4}
+  .debug-item .d-ic{font-size:22px;width:26px;text-align:center}
+  .debug-item .d-txt{flex:1}
+  .debug-item .d-txt .t1{font-size:15px;color:var(--text)}
+  .debug-item .d-txt .t2{font-size:12px;color:var(--sub);margin-top:1px}
+  .debug-item .d-arrow{color:var(--sub)}
+
+  /* status bar panel */
+  #sbpanel{position:absolute;inset:0;z-index:106;background:var(--bg);display:none;flex-direction:column;animation:su .2s ease}
+  #sbpanel.active{display:flex}
+
+  /* fake incoming call */
+  #callui{position:absolute;inset:0;z-index:120;background:linear-gradient(165deg,#202124,#3c4043);display:none;flex-direction:column;align-items:center;justify-content:center;color:#fff}
+  #callui.active{display:flex}
+  .call-avatar{width:96px;height:96px;border-radius:50%;background:#5f6368;display:flex;align-items:center;justify-content:center;font-size:40px;margin-bottom:18px}
+  .call-name{font-size:26px;font-weight:300}
+  .call-num{font-size:14px;opacity:.7;margin-top:4px}
+  .call-status{font-size:13px;opacity:.6;margin-top:18px}
+  .call-actions{display:flex;gap:50px;margin-top:44px}
+  .call-btn{width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px;cursor:pointer;color:#fff}
+  .call-btn.answer{background:var(--green)}
+  .call-btn.decline{background:var(--red)}
+  .call-btn:active{opacity:.8}
+
+  /* fake notification */
+  #pushnotif{position:absolute;top:30px;left:8px;right:8px;z-index:114;background:#fff;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.25);padding:12px 14px;display:flex;gap:12px;align-items:flex-start;transform:translateY(-160%);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+  #pushnotif.show{transform:translateY(0)}
+  #pushnotif .pn-ic{width:32px;height:32px;border-radius:8px;background:var(--blue);color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;flex:none}
+  #pushnotif .pn-body{flex:1;min-width:0}
+  #pushnotif .pn-title{font-size:13px;font-weight:500;color:var(--text)}
+  #pushnotif .pn-text{font-size:12px;color:var(--sub);margin-top:2px}
+  #pushnotif .pn-time{font-size:10px;color:var(--sub);margin-top:3px}
+
+  /* ===== virtual keyboard ===== */
+  #keyboard{position:absolute;left:0;right:0;bottom:46px;z-index:130;background:#e4e6eb;transform:translateY(130%);transition:transform .25s cubic-bezier(.2,.8,.2,1);padding:6px 4px 8px;box-shadow:0 -2px 12px rgba(0,0,0,.18)}
+  #keyboard.open{transform:translateY(0)}
+  .kb-row{display:flex;gap:4px;justify-content:center;margin:3px 2px}
+  .kb-key{flex:1;max-width:34px;height:40px;border-radius:5px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;color:#202124;cursor:pointer;box-shadow:0 1px 1px rgba(0,0,0,.2);user-select:none}
+  .kb-key:active{background:#d2d4d8}
+  .kb-key.wide{max-width:none;flex:1.6;font-size:12px;background:#cfd3d8}
+  .kb-key.space{max-width:none;flex:5;font-size:13px;color:#5f6368}
+  .kb-key.act{background:var(--blue);color:#fff}
+  #kb-preview{display:flex;align-items:center;min-height:34px;margin:2px 4px 6px;padding:6px 10px;background:#fff;border-radius:6px;box-shadow:inset 0 0 0 1px #dadce0;font-size:14px;color:#202124;text-align:left;overflow:hidden;white-space:nowrap}
+  #kb-preview-text{white-space:pre-wrap;overflow:hidden}
+  #kb-caret{display:inline-block;width:1px;color:#1a73e8;font-weight:700;margin-left:1px;animation:kbcursor 1s step-end infinite}
+  @keyframes kbcursor{0%,50%{opacity:1}50.01%,100%{opacity:0}}
+/* global watermark */
+#global-watermark{position:fixed;inset:0;z-index:99999;pointer-events:none;overflow:hidden;background-repeat:repeat;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='160'><text x='50%25' y='50%25' transform='rotate(-25 50%25 50%25)' text-anchor='middle' dominant-baseline='middle' font-size='18' font-family='Roboto,system-ui,sans-serif' font-weight='600' fill='rgba(0,0,0,0.15)'>%E9%B2%A4%E8%9E%88%E5%88%B6%E4%BD%9C%EF%BC%8C%E4%B8%A5%E7%A6%81%E5%A4%96%E4%BC%A0</text></svg>")}
+</style>
+</head>
+<body>
+<div id="global-watermark"></div>
+<div id="desktop">
+<div id="phone-wrap">
+<div id="phone">
+
+  <div id="statusbar">
+    <span id="sb-time">9:41</span>
+    <span class="sb-right">
+      <span class="nosim" id="nosim-label">No SIM</span>
+      <svg class="ic" id="sb-wifi" width="15" height="15" viewBox="0 0 24 24" fill="#000"><path d="M1 9l2 2c4.97-4.97 13.03-4.97 18 0l2-2C16.93 2.93 7.08 2.93 1 9zm8 8l3 3 3-3c-1.65-1.66-4.34-1.66-6 0zm-4-4l2 2c2.76-2.76 7.24-2.76 10 0l2-2C15.14 9.14 8.87 9.14 5 13z"/></svg>
+      <span id="sb-batt-pct">100%</span>
+      <span class="batt-ico" id="sb-batt-ico"><i id="sb-batt-fill"></i></span>
+    </span>
+  </div>
+
+  <div id="screen">
+    <!-- home -->
+    <div id="home">
+      <div class="clock-widget">
+        <div class="big" id="home-clock">9:41</div>
+        <div class="date" id="home-date">August 7, 2018 · Tuesday</div>
+      </div>
+      <div class="app-grid" id="app-grid"></div>
+      <div class="app-grid dock" id="dock"></div>
+    </div>
+
+    <!-- custom app (nested HTML) -->
+    <div class="app-page" id="page-customapp">
+      <div class="app-bar">
+        <span data-back>‹</span>
+        <span class="title" id="customapp-title">App</span>
+      </div>
+      <iframe id="customapp-frame" style="flex:1;border:0;width:100%;background:#fff"></iframe>
+    </div>
+
+    <!-- quick settings -->
+    <div id="shade">
+      <div class="shade-handle"></div>
+      <div class="qs-grid">
+        <div class="qs on" data-qs="wlan" id="qs-wlan"><span class="q-ic">📶</span>无线局域网</div>
+        <div class="qs disabled" data-qs="bt"><span class="q-ic">🔷</span>蓝牙</div>
+        <div class="qs disabled" data-qs="data"><span class="q-ic">📱</span>移动数据</div>
+      </div>
+      <div class="shade-notif">已全部展开 · 点击空白处收起</div>
+    </div>
+
+    <!-- settings -->
+    <div class="app-page" id="page-settings">
+      <div class="app-bar"><div class="icon-btn" data-back>‹</div><div class="title" id="set-title">设置</div></div>
+      <div class="page-body" id="set-body"></div>
+    </div>
+
+    <!-- phone -->
+    <div class="app-page" id="page-phone">
+      <div class="app-bar"><div class="icon-btn" data-back>‹</div><div class="title">电话</div></div>
+      <div class="page-body">
+        <div class="dial-num" id="dial-num">&nbsp;</div>
+        <div class="dial-pad" id="dial-pad"></div>
+        <div style="display:flex;justify-content:space-around;align-items:center">
+          <div class="dial-del" id="dial-del">⌫</div>
+          <div class="dial-call" id="dial-call">📞</div>
+          <div style="width:60px"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- messages -->
+    <div class="app-page" id="page-sms">
+      <div class="app-bar"><div class="icon-btn" data-back>‹</div><div class="title" id="sms-title">信息</div></div>
+      <div class="page-body" id="sms-body"></div>
+    </div>
+
+    <!-- team -->
+    <div class="app-page" id="page-team">
+      <div class="app-bar"><div class="icon-btn" data-back>‹</div><div class="title" id="team-title">团队</div></div>
+      <div class="page-body" id="team-body"></div>
+      <div class="tm-tabbar" id="team-tabs">
+        <div class="t on" data-teamtab="chats"><span class="ti">💬</span>聊天</div>
+        <div class="t" data-teamtab="me"><span class="ti">👤</span>我</div>
+        <div class="t" data-teamtab="func"><span class="ti">⚡</span>功能</div>
+      </div>
+    </div>
+
+    <!-- clock -->
+    <div class="app-page" id="page-clock">
+      <div class="app-bar"><div class="icon-btn" data-back>‹</div><div class="title">时钟</div></div>
+      <div class="tabs">
+        <div class="tab active" data-clock="world">时钟</div>
+        <div class="tab" data-clock="stop">秒表</div>
+        <div class="tab" data-clock="timer">计时器</div>
+      </div>
+      <div class="page-body" id="clock-body"></div>
+    </div>
+
+    <!-- browser -->
+    <div class="app-page" id="page-browser">
+      <div class="app-bar"><div class="icon-btn" data-back>‹</div><div class="title" id="br-title">浏览器</div><div class="icon-btn" id="br-home" title="主页">⌂</div></div>
+      <div id="br-urlbar">
+        <div id="br-url" readonly>about:home</div>
+        <div id="br-go">前往</div>
+      </div>
+      <div id="br-bookmarks"></div>
+      <div class="page-body" id="br-body"></div>
+    </div>
+
+    <!-- files -->
+    <div class="app-page" id="page-files">
+      <div class="app-bar"><div class="icon-btn" data-back>‹</div><div class="title">Files</div></div>
+      <div class="page-body" id="files-body"></div>
+    </div>
+
+    <!-- map (installed app) -->
+    <div class="app-page" id="page-map">
+      <div class="app-bar"><div class="icon-btn" data-back>‹</div><div class="title">地图</div></div>
+      <div class="page-body" id="map-body"></div>
+    </div>
+
+    <!-- ijia (installed app) -->
+    <div class="app-page" id="page-ijia">
+      <div class="app-bar"><div class="icon-btn" data-back>‹</div><div class="title">爱家监控</div></div>
+      <div class="page-body" id="ijia-body"></div>
+    </div>
+
+    <!-- kuku component (installed launcher) -->
+    <div id="kukuapp">
+      <div class="app-bar"><div class="icon-btn" id="kuku-back">‹</div><div class="title">夸夸组件</div></div>
+      <div class="page-body" id="kuku-body"></div>
+    </div>
+
+    <!-- recents -->
+    <div id="recents"></div>
+
+    <!-- WiFi password dialog -->
+    <div id="pwdmask">
+      <div id="pwddialog">
+        <div class="pd-title" id="pd-title">连接到 WLAN</div>
+        <div class="pd-ssid" id="pd-ssid"></div>
+        <div class="pd-input"><input id="pd-input" type="text" placeholder="密码" readonly autocomplete="off"></div>
+        <div class="pd-actions">
+          <div class="inst-btn" id="pd-cancel">取消</div>
+          <div class="inst-btn solid" id="pd-ok">连接</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="watermark">devcheck<br>测试版本，严禁外传</div>
+    <div class="toast" id="toast"></div>
+
+    <!-- installer -->
+    <div id="installer">
+      <div class="app-bar"><div class="title">软件包安装程序</div></div>
+      <div class="inst-body">
+        <div class="inst-icon">🛠️</div>
+        <div class="inst-name">Debug.apk</div>
+        <div class="inst-size">1.2 MB</div>
+        <div class="inst-info">
+          <div class="row"><span class="k">应用名称</span><span class="v">Debug</span></div>
+          <div class="row"><span class="k">版本</span><span class="v">1.0 (debug)</span></div>
+          <div class="row"><span class="k">包名</span><span class="v">com.demo.debugtool</span></div>
+          <div class="row"><span class="k">大小</span><span class="v">1.2 MB</span></div>
+        </div>
+        <div class="inst-perm">
+          <b>此应用需要以下权限：</b>
+          <ul>
+            <li>修改系统设置</li>
+            <li>显示在其他应用上层</li>
+            <li>读取手机状态</li>
+          </ul>
+        </div>
+        <div class="inst-actions" id="inst-actions">
+          <div class="inst-btn" id="inst-cancel">取消</div>
+          <div class="inst-btn solid" id="inst-install">安装</div>
+        </div>
+        <div class="inst-progress" id="inst-progress">
+          <div style="font-size:13px;color:var(--sub)">正在安装…</div>
+          <div class="bar"><i id="inst-bar"></i></div>
+        </div>
+        <div class="inst-done" id="inst-done">
+          <div class="check">✓</div>
+          <div class="txt">应用已安装</div>
+          <div class="btn-row2">
+            <div class="inst-btn" id="inst-finish">完成</div>
+            <div class="inst-btn solid" id="inst-open">打开</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Debug app home -->
+    <div id="debugapp">
+      <div class="app-bar"><div class="icon-btn" id="debug-back">‹</div><div class="title">调试</div></div>
+      <div class="debug-menu">
+        <div class="debug-item" id="mi-sb"><div class="d-ic">🎨</div><div class="d-txt"><div class="t1">状态栏</div><div class="t2">切换主题、隐藏图标</div></div><div class="d-arrow">›</div></div>
+        <div class="debug-item" id="mi-call"><div class="d-ic">📞</div><div class="d-txt"><div class="t1">模拟来电</div><div class="t2">模拟一通来电</div></div><div class="d-arrow">›</div></div>
+        <div class="debug-item" id="mi-notif"><div class="d-ic">🔔</div><div class="d-txt"><div class="t1">模拟通知</div><div class="t2">滑入一条通知</div></div><div class="d-arrow">›</div></div>
+        <div class="debug-item" id="mi-wifi"><div class="d-ic">📶</div><div class="d-txt"><div class="t1">WLAN 密码</div><div class="t2">查看虚拟网络密码</div></div><div class="d-arrow">›</div></div>
+      </div>
+      <div style="padding:20px 16px;font-size:12px;color:var(--sub);line-height:1.7">
+        调试工具仅用于演示。所有功能均为模拟界面，不会对真实系统产生影响。<br><br>
+        安装来源：文件 → 下载 → Debug.apk
+      </div>
+    </div>
+
+    <!-- status bar panel -->
+    <div id="sbpanel">
+      <div class="app-bar"><div class="icon-btn" id="sbp-back">‹</div><div class="title">状态栏</div></div>
+      <div class="debug-menu">
+        <div class="debug-item" id="sb-theme"><div class="d-ic">🌓</div><div class="d-txt"><div class="t1">主题</div><div class="t2" id="sb-theme-val">浅色（深色图标）</div></div><div class="d-arrow">›</div></div>
+        <div class="debug-item" id="sb-icons"><div class="d-ic">👁️</div><div class="d-txt"><div class="t1">图标</div><div class="t2" id="sb-icons-val">图标已显示</div></div><div class="d-arrow">›</div></div>
+        <div class="debug-item" id="sb-clock"><div class="d-ic">🕐</div><div class="d-txt"><div class="t1">时钟</div><div class="t2" id="sb-clock-val">时钟已显示</div></div><div class="d-arrow">›</div></div>
+        <div class="debug-item" id="sb-reset"><div class="d-ic">↺</div><div class="d-txt"><div class="t1">恢复默认</div><div class="t2">还原所有状态栏设置</div></div><div class="d-arrow">›</div></div>
+      </div>
+    </div>
+
+    <!-- WiFi password panel -->
+    <div id="wifipanel">
+      <div class="app-bar"><div class="icon-btn" id="wifip-back">‹</div><div class="title">WLAN 密码</div></div>
+      <div class="set-subtitle">虚拟网络密码（仅演示）</div>
+      <div class="debug-menu" id="wifip-list"></div>
+    </div>
+
+    <!-- fake incoming call -->
+    <div id="callui">
+      <div class="call-avatar" id="call-avatar">👤</div>
+      <div class="call-name" id="call-name">未知来电</div>
+      <div class="call-num" id="call-num">+86 138 0000 0000</div>
+      <div class="call-status" id="call-status">来电中…</div>
+      <div class="call-actions">
+        <div class="call-btn decline" id="call-decline">📴</div>
+        <div class="call-btn answer" id="call-answer">📞</div>
+      </div>
+    </div>
+
+    <!-- outgoing call -->
+    <div id="outcall">
+      <div class="oc-avatar">📞</div>
+      <div class="oc-name" id="oc-name">未知联系人</div>
+      <div class="oc-num" id="oc-num"></div>
+      <div class="oc-status" id="oc-status">正在呼叫…</div>
+      <div class="oc-actions">
+        <div class="oc-btn spk" id="oc-speaker">免提</div>
+        <div class="oc-btn end" id="oc-end">📴</div>
+      </div>
+    </div>
+
+    <!-- low battery dialog -->
+    <div id="lowbatt">
+      <div class="lb-card">
+        <div class="lb-body">
+          <div class="lb-ic">🪫</div>
+          <div class="lb-t">低电量</div>
+          <div class="lb-x" id="lb-text">电量低于 15%，请尽快充电。</div>
+        </div>
+        <div class="lb-acts">
+          <div class="lb-btn" id="lb-ok">知道了</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- fake notification -->
+    <div id="pushnotif">
+      <div class="pn-ic" id="pn-ic">🔔</div>
+      <div class="pn-body">
+        <div class="pn-title" id="pn-title">Debug</div>
+        <div class="pn-text" id="pn-text">这是一条模拟通知</div>
+        <div class="pn-time">刚刚</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="navbar">
+    <div class="nav-key" id="nav-back" title="返回" style="font-size:20px;font-weight:300">ᐊ</div>
+    <div class="nav-key" id="nav-home" title="主页" style="font-size:16px">○</div>
+    <div class="nav-key" id="nav-recents" title="最近任务" style="font-size:15px">ロ</div>
+  </div>
+
+  <!-- virtual keyboard (English only, no system IME) -->
+  <div id="keyboard">
+    <div id="kb-preview"><span id="kb-preview-text"></span><span id="kb-caret">I</span></div>
+    <div id="kb-rows"></div>
+  </div>
+</div><!-- /#phone -->
+</div><!-- /#phone-wrap -->
+
+<aside id="console">
+  <div class="cs-head"><span class="dot"></span>模拟器控制台<span class="cs-toasts" id="cs-toasts"></span></div>
+  <div class="cs-tabs">
+    <div class="cs-tab active" data-cstab="team">团队</div>
+    <div class="cs-tab" data-cstab="sms">短信</div>
+    <div class="cs-tab" data-cstab="browser">浏览器</div>
+    <div class="cs-tab" data-cstab="sys">系统设置</div>
+    <div class="cs-tab" data-cstab="misc">杂项</div>
+  </div>
+  <div class="cs-body">
+
+    <!-- ===== Team 分页 ===== -->
+    <div class="cs-panel active" data-cspanel="team">
+      <div class="cs-sec">
+        <h3>Team · 注入消息</h3>
+        <div class="cs-field">
+          <label>会话</label>
+          <select id="cs-conv">
+            <option value="0">ClsTalt(17) · 群聊</option>
+            <option value="1">Ms Li tch · 好友</option>
+            <option value="2">Frd Wyx · 好友</option>
+          </select>
+        </div>
+        <div class="cs-field">
+          <label>发送者名称（群聊成员；输入新名字即为自定义成员）</label>
+          <input id="cs-member" list="cs-member-list" value="Wyx">
+          <datalist id="cs-member-list">
+            <option value="Teacher Li"></option>
+            <option value="Wyx"></option>
+            <option value="Zhao"></option>
+          </datalist>
+        </div>
+        <div class="cs-field">
+          <label>消息内容</label>
+          <input id="cs-msg" placeholder="输入要注入的消息…">
+        </div>
+        <div class="cs-field">
+          <label>时间标签（如 10:24 / Now / Mon）</label>
+          <input id="cs-time" value="Now">
+        </div>
+        <div class="cs-row">
+          <div class="cs-btn green" id="cs-send">以对方身份发送</div>
+        </div>
+        <div class="cs-hint">向选中的 Team 会话注入一条对方消息。好友会话忽略发送者名称。</div>
+      </div>
+
+      <div class="cs-sec">
+        <h3>操作日志</h3>
+        <div class="cs-log" id="cs-log"></div>
+      </div>
+    </div>
+
+    <!-- ===== 短信 分页 ===== -->
+    <div class="cs-panel" data-cspanel="sms">
+      <div class="cs-sec">
+        <h3>短信 · 注入消息</h3>
+        <div class="cs-field">
+          <label>会话（五位虚拟用户）</label>
+          <select id="cs-sms-conv"></select>
+        </div>
+        <div class="cs-field">
+          <label>消息内容</label>
+          <input id="cs-sms-msg" placeholder="输入要注入的短信…">
+        </div>
+        <div class="cs-field">
+          <label>时间标签（如 09:12 / Now / Mon）</label>
+          <input id="cs-sms-time" value="Now">
+        </div>
+        <div class="cs-row">
+          <div class="cs-btn green" id="cs-sms-send">以对方身份发送</div>
+        </div>
+        <div class="cs-hint">向选中的短信会话注入一条对方消息，发送者固定为该会话用户。需已插入 SIM 卡。</div>
+      </div>
+
+      <div class="cs-sec">
+        <h3>操作日志</h3>
+        <div class="cs-log" id="cs-sms-log"></div>
+      </div>
+    </div>
+
+    <!-- ===== Browser 分页 ===== -->
+    <div class="cs-panel" data-cspanel="browser">
+      <div class="cs-sec">
+        <h3>收藏夹（预设网页）</h3>
+        <div class="cs-hint">点击即让手机浏览器打开对应假网站。内置站点不可删除。</div>
+        <div id="cs-bm-list"></div>
+      </div>
+      <div class="cs-sec">
+        <h3>添加 / 覆盖预设网站</h3>
+        <div class="cs-field">
+          <label>网址（如 myapp://demo，将作为假地址栏显示）</label>
+          <input id="cs-site-url" placeholder="myapp://demo">
+        </div>
+        <div class="cs-field">
+          <label>网站名称（收藏夹显示）</label>
+          <input id="cs-site-name" placeholder="我的网站">
+        </div>
+        <div class="cs-field">
+          <label>网站内容（嵌套 HTML，仅支持内联样式/基础标签）</label>
+          <textarea id="cs-site-html" placeholder="&lt;h2&gt;Hello&lt;/h2&gt;&lt;p&gt;页面内容…&lt;/p&gt;"></textarea>
+        </div>
+        <div class="cs-row">
+          <div class="cs-btn green" id="cs-site-add">添加 / 更新网站</div>
+          <div class="cs-btn ghost" id="cs-site-reset">恢复内置站点</div>
+        </div>
+        <div class="cs-hint">自定义站点存于内存，网页刷新即丢失。添加后可在手机 Browser 收藏夹打开。内置站点：夸夸软件、淘一淘。</div>
+      </div>
+    </div>
+
+    <!-- ===== 系统设置 分页 ===== -->
+    <div class="cs-panel" data-cspanel="sys">
+      <div class="cs-sec">
+        <h3>SIM 卡</h3>
+        <div class="cs-field">
+          <label>模拟手机号（10 位数字）</label>
+          <input id="cs-sim" maxlength="10" placeholder="如 1380000000">
+        </div>
+        <div class="cs-row">
+          <div class="cs-btn green" id="cs-sim-insert">插入 SIM 卡</div>
+          <div class="cs-btn ghost" id="cs-sim-remove">拔出 SIM 卡</div>
+        </div>
+        <div class="cs-hint" id="cs-sim-state">当前：无 SIM 卡。</div>
+      </div>
+
+      <div class="cs-sec">
+        <h3>模拟来电</h3>
+        <div class="cs-field">
+          <label>头像（输入一个 emoji，或图片 URL）</label>
+          <input id="cs-call-avatar" placeholder="👤 或 https://…/a.png">
+        </div>
+        <div class="cs-field">
+          <label>来电号码</label>
+          <input id="cs-call-num" placeholder="如 10086 / +86 138 0000 0000">
+        </div>
+        <div class="cs-field">
+          <label>来电名称（选填）</label>
+          <input id="cs-call-name" placeholder="留空则显示未知来电">
+        </div>
+        <div class="cs-row">
+          <div class="cs-btn" id="cs-call-fire">拨入来电</div>
+        </div>
+      </div>
+
+      <div class="cs-sec">
+        <h3>虚拟通知</h3>
+        <div class="cs-field">
+          <label>通知图标（emoji）</label>
+          <input id="cs-nf-ic" placeholder="🔔" value="🔔">
+        </div>
+        <div class="cs-field">
+          <label>标题</label>
+          <input id="cs-nf-title" placeholder="通知标题">
+        </div>
+        <div class="cs-field">
+          <label>内容</label>
+          <input id="cs-nf-text" placeholder="通知内容…">
+        </div>
+        <div class="cs-row">
+          <div class="cs-btn green" id="cs-nf-fire">推送通知</div>
+        </div>
+      </div>
+
+      <div class="cs-sec">
+        <h3>电量</h3>
+        <div class="cs-field">
+          <label>电量百分比（0–100）</label>
+          <input id="cs-batt" type="number" min="0" max="100" placeholder="如 80">
+        </div>
+        <div class="cs-row">
+          <div class="cs-btn" id="cs-batt-set">应用电量</div>
+        </div>
+        <div class="cs-hint" id="cs-batt-state">电量 ≤ 15% 时手机会弹出低电量提示。</div>
+      </div>
+
+      <div class="cs-sec">
+        <h3>个性化 · 壁纸</h3>
+        <div class="cs-field">
+          <label>上传壁纸（图片文件，仅存内存，刷新即失效）</label>
+          <input id="cs-wall-file" type="file" accept="image/*">
+        </div>
+        <div class="cs-row">
+          <div class="cs-btn ghost" id="cs-wall-clear">恢复默认壁纸</div>
+        </div>
+      </div>
+
+      <div class="cs-sec">
+        <h3>个性化 · 桌面排版</h3>
+        <div class="cs-hint">勾选=在桌面显示；可修改名称；自定义应用可卸载。</div>
+        <div id="cs-home-layout"></div>
+      </div>
+
+      <div class="cs-sec">
+        <h3>个性化 · 添加自定义应用（嵌套 HTML）</h3>
+        <div class="cs-field"><label>应用名称</label><input id="cs-ca-name" placeholder="如 我的应用"></div>
+        <div class="cs-field"><label>图标（emoji）</label><input id="cs-ca-ic" placeholder="🚀" value="🚀"></div>
+        <div class="cs-field"><label>页面内容（嵌套 HTML，仅内联样式/基础标签）</label><textarea id="cs-ca-html" placeholder="&lt;h2&gt;Hello&lt;/h2&gt;&lt;p&gt;页面内容…&lt;/p&gt;"></textarea></div>
+        <div class="cs-row">
+          <div class="cs-btn green" id="cs-ca-add">添加应用</div>
+        </div>
+        <div id="cs-ca-list" class="cs-hint"></div>
+      </div>
+    </div>
+
+    <!-- ===== 杂项 分页 ===== -->
+    <div class="cs-panel" data-cspanel="misc">
+      <div class="cs-sec">
+        <h3>系统时间</h3>
+        <div class="cs-field">
+          <label>设置时间（时:分:秒，覆盖真实时钟）</label>
+          <div class="cs-time3">
+            <input id="cs-hh" type="number" min="0" max="23" placeholder="时">
+            <span class="cs-colon">:</span>
+            <input id="cs-mm" type="number" min="0" max="59" placeholder="分">
+            <span class="cs-colon">:</span>
+            <input id="cs-ss" type="number" min="0" max="59" placeholder="秒">
+          </div>
+        </div>
+        <div class="cs-row">
+          <div class="cs-btn" id="cs-set-time">应用</div>
+          <div class="cs-btn ghost" id="cs-reset-time">重置为真实时间</div>
+        </div>
+        <div class="cs-hint" id="cs-time-state">当前跟随真实时间。</div>
+      </div>
+
+      <div class="cs-sec">
+        <h3>中文词条管理（输入法）</h3>
+        <div class="cs-field"><label>全拼（只能是字母）</label><input id="cs-word-py" placeholder="e.g. nihao" /></div>
+        <div class="cs-field"><label>词语（最多 5 个字）</label><input id="cs-word-text" placeholder="e.g. 你好" /></div>
+        <div class="cs-row"><div class="cs-btn green" id="cs-word-add-btn">添加</div></div>
+        <div id="cs-word-list" class="cs-hint"></div>
+        <div class="cs-hint">输入法需打出完整拼音才显示候选词；自定义词优先于内置词库。</div>
+      </div>
+
+      <div class="cs-sec">
+        <h3>提示词便签</h3>
+        <div class="cs-field">
+          <textarea id="cs-pad" placeholder="临时便签。刷新便签（不是刷新网页）后内容即丢失。"></textarea>
+        </div>
+        <div class="cs-row">
+          <div class="cs-btn ghost" id="cs-pad-refresh">刷新便签（清空）</div>
+        </div>
+        <div class="cs-hint">仅存于内存，不会写入任何本地存储。</div>
+      </div>
+    </div>
+
+  </div>
+</aside>
+</div><!-- /#desktop -->
+
+<script>
+(function(){
+  "use strict";
+  var $=function(id){return document.getElementById(id)};
+  var stack=[], recentsList=[];
+
+  function toast(msg){var t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(t._t);t._t=setTimeout(function(){t.classList.remove("show")},1400)}
+
+  /* ===== virtual keyboard ===== */
+  var kbRows=[
+    ["q","w","e","r","t","y","u","i","o","p"],
+    ["a","s","d","f","g","h","j","k","l"],
+    ["z","x","c","v","b","n","m"]
+  ];
+  var kbNumRows=[
+    ["1","2","3","4","5","6","7","8","9","0"],
+    ["-","/",":","(",")","&","@","\"","'"],
+    ["?","!",",",".",";"]
+  ];
+  var kbdTarget=null, kbShift=false, kbNums=false;
+  function openKeyboard(t){ kbdTarget=t; window.kbdTarget=t; kbShift=false; kbNums=false; renderKb(); $("keyboard").classList.add("open"); }
+  function closeKeyboard(){ $("keyboard").classList.remove("open"); kbdTarget=null; window.kbdTarget=null; if(window.CNIME) window.CNIME.reset(); }
+  function kbIsOpen(){ return $("keyboard").classList.contains("open"); }
+  function updateKbPreview(){
+    var pt=$("kb-preview-text"); if(!pt) return;
+    var v = kbdTarget ? kbdTarget.getValue() : "";
+    pt.textContent = v || "";
+  }
+  function renderKb(){
+    var rows=kbNums?kbNumRows:kbRows;
+    updateKbPreview();
+    function key(ch){ return '<div class="kb-key" data-k="'+ch.replace(/"/g,'&quot;')+'">'+ch+'</div>'; }
+    function disp(c){ return (kbShift&&!kbNums)?c.toUpperCase():c; }
+    var html='';
+    html+='<div class="kb-row">'+rows[0].map(function(c){return key(disp(c))}).join("")+'</div>';
+    html+='<div class="kb-row">'+rows[1].map(function(c){return key(disp(c))}).join("")+'</div>';
+    var r2=rows[2].map(function(c){return key(disp(c))}).join("");
+    html+='<div class="kb-row">'+(kbNums?'<div class="kb-key wide" data-act="numtoggle">ABC</div>':'<div class="kb-key wide'+(kbShift?" act":"")+'" data-act="shift">Shift</div>')+r2+'<div class="kb-key wide" data-act="del">⌫</div></div>';
+    html+='<div class="kb-row">'+(kbNums?'':'<div class="kb-key wide" data-act="numtoggle">?123</div>')+'<div class="kb-key" data-k=",">,</div><div class="kb-key space" data-act="space">space</div><div class="kb-key" data-k=".">.</div><div class="kb-key wide" data-act="done">Done</div></div>';
+    var box=$("kb-rows"); box.innerHTML=html;
+    box.querySelectorAll(".kb-key").forEach(function(k){
+      k.onclick=function(){
+        var act=k.getAttribute("data-act"), ch=k.getAttribute("data-k");
+        if(act==="shift"){ kbShift=!kbShift; renderKb(); return; }
+        if(act==="numtoggle"){ kbNums=!kbNums; if(window.CNIME) window.CNIME.reset(); renderKb(); return; }
+        if(act==="done"){ var cb=kbdTarget&&kbdTarget.onDone; if(window.CNIME&&window.CNIME.isComposing()){ window.CNIME.reset(); } else { closeKeyboard(); if(cb) cb(); } return; }
+        // 中文输入法拦截：字母进 composing，不写入输入框
+        if(window.PhoneIME==='zh' && window.CNIME && !kbNums){
+          if(act==="del"){ if(window.CNIME.del()) return; if(kbdTarget) kbdTarget.setValue(kbdTarget.getValue().slice(0,-1)); updateKbPreview(); return; }
+          if(act==="space"){ if(window.CNIME.space()) return; if(kbdTarget) kbdTarget.setValue(kbdTarget.getValue()+" "); updateKbPreview(); return; }
+          if(ch && /^[a-z]$/i.test(ch)){ window.CNIME.key(ch); return; }
+        }
+        if(act==="del"){ if(kbdTarget) kbdTarget.setValue(kbdTarget.getValue().slice(0,-1)); updateKbPreview(); return; }
+        if(act==="space"){ if(kbdTarget) kbdTarget.setValue(kbdTarget.getValue()+" "); updateKbPreview(); return; }
+        if(ch!==null){ if(kbdTarget) kbdTarget.setValue(kbdTarget.getValue()+ch); if(kbShift&&!kbNums){ kbShift=false; renderKb(); } else { updateKbPreview(); } }
+      };
+    });
+  }
+
+  /* clock */
+  function pad(n){return n<10?"0"+n:""+n}
+  var week=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+  var mon=["January","February","March","April","May","June","July","August","September","October","November","December"];
+  var timeOverride=null; /* when set, clock stops following real time */
+  function tick(){
+    var d = timeOverride ? new Date(timeOverride) : new Date();
+    if(timeOverride) d.setSeconds(d.getSeconds()+Math.floor((Date.now()-timeOverride._t)/1000));
+    var h=d.getHours(),m=d.getMinutes(),t=h+":"+pad(m);
+    $("sb-time").textContent=t; $("home-clock").textContent=t;
+    var fullDate=mon[d.getMonth()]+" "+d.getDate()+", "+d.getFullYear()+" · "+week[d.getDay()];
+    $("home-date").textContent=fullDate;
+    var wc=$("world-clock"); if(wc) wc.textContent=pad(h)+":"+pad(m)+":"+pad(d.getSeconds());
+  }
+  setInterval(tick,1000); tick();
+
+  /* WLAN state (shared by quick settings & settings) */
+  var wlanOn=true, connectedSSID=null;
+  var WIFI_NETS=[
+    {ssid:"Yuyu",pwd:"yuyu123",sec:true},
+    {ssid:"DESKTOP_EEEE10",pwd:"",sec:false},
+    {ssid:"207",pwd:"1010111",sec:true},
+    {ssid:"207_5G",pwd:"1010111",sec:true},
+    {ssid:"Wangzhe Baozipu",pwd:"wzbzp666888",sec:true}
+  ];
+  function applyWlan(){
+    var wi=$("sb-wifi"); if(wi) wi.style.display = wlanOn?"":"none";
+    var qs=$("qs-wlan"); if(qs) qs.classList.toggle("on", wlanOn);
+    var sub=document.querySelector('#page-settings [data-go="wlan"] .t2');
+    if(!wlanOn){ connectedSSID=null; }
+    if(sub) sub.textContent = !wlanOn ? "Off" : (connectedSSID?("Connected to "+connectedSSID):"Tap to select a network");
+    if($("page-settings").classList.contains("active")){
+      var title=$("set-title");
+      if(title && (title.textContent==="WLAN"||title.textContent==="Network details")) renderWifi();
+    }
+  }
+
+  /* home icons */
+  var apps=[
+    {id:"phone",name:"电话",bg:"#0f9d58",ic:"📞"},
+    {id:"sms",name:"信息",bg:"#4285f4",ic:"✉️"},
+    {id:"clock",name:"时钟",bg:"#202124",ic:"⏰"},
+    {id:"team",name:"团队",bg:"#07c160",ic:"🤟"},
+    {id:"browser",name:"浏览器",bg:"#1a73e8",ic:"🌐"},
+    {id:"files",name:"文件",bg:"#fbbc05",ic:"📁"},
+    {id:"settings",name:"设置",bg:"#5f6368",ic:"⚙️"},
+    {id:"debug",name:"Debug",bg:"#4285f4",ic:"🛠️"},
+    {id:"kuku",name:"夸夸组件",bg:"#ff9800",ic:"🧩"},
+    {id:"taobao",name:"淘一淘",bg:"#ff9800",ic:"🛒"},
+    {id:"map",name:"地图",bg:"#34a853",ic:"🗺️"},
+    {id:"ijia",name:"爱家监控",bg:"#202124",ic:"📹"}
+  ];
+  function mkIcon(a){
+    var el=document.createElement("div"); el.className="app";
+    el.setAttribute("data-appid", a.id);
+    el._custom = !!a.custom;
+    el.innerHTML='<div class="icon" style="background:'+a.bg+'">'+a.ic+'</div><div class="label">'+a.name+'</div>';
+    el.onclick=function(){
+      if(a.custom){ if(window.openCustomApp) window.openCustomApp(a.id); return; }
+      if(a.id==="debug"){ openDebug(); }
+      else if(a.id==="kuku"){ openKuku(); }
+      else if(a.id==="taobao"){ openApp("browser"); renderBrowser("taobao://home"); }
+      else if(a.id==="map"){ openApp("map"); }
+      else if(a.id==="ijia"){ openApp("ijia"); }
+      else { openApp(a.id); }
+    };
+    return el;
+  }
+  var installed=false;
+  var installedApps={};
+  window.installedApps=installedApps;
+  function renderDesktop(){
+    var g=$("app-grid"); g.innerHTML="";
+    var dk=$("dock"); dk.innerHTML="";
+    var dockIds=["phone","sms","team","clock"];
+    var gridIds=["team","browser","files","settings"];
+    if(installed) gridIds.push("debug");
+    if(installedApps["夸夸软件系统组件.apk"]) gridIds.push("kuku");
+    if(installedApps.__kukuSub){
+      if(installedApps.__kukuSub.taobao) gridIds.push("taobao");
+      if(installedApps.__kukuSub.map) gridIds.push("map");
+      if(installedApps.__kukuSub.ijia) gridIds.push("ijia");
+    }
+    function addIcon(host,id){ var a=apps.filter(function(x){return x.id===id})[0]; if(a) host.appendChild(mkIcon(a)); }
+    dockIds.forEach(function(id){ addIcon(dk,id); });
+    gridIds.forEach(function(id){ addIcon(g,id); });
+    /* 自定义应用（控制台-系统设置-个性化添加） */
+    try{
+      var cApps=(window.customApps||[]);
+      cApps.forEach(function(a){ if(!a.dock) g.appendChild(mkIcon({id:a.id,name:a.name,bg:a.bg||'#5f6368',ic:a.ic||'📱',custom:true})); });
+    }catch(e){}
+    /* 个性化：隐藏 / 重命名 */
+    try{
+      var lay=window.homeLayout||{hidden:{},renamed:{}};
+      // 隐藏 / 重命名 / 语言名（优先级：自定义重命名 > 语言默认名 > 原始名）
+      [g,dk].forEach(function(host){
+        Array.prototype.slice.call(host.children).forEach(function(el){
+          var id=el.getAttribute('data-appid');
+          if(!id) return;
+          if(lay.hidden && lay.hidden[id]){ el.style.display='none'; return; }
+          var lb=el.querySelector('.label'); if(!lb) return;
+          if(lay.renamed && lay.renamed[id]){ lb.textContent=lay.renamed[id]; }
+          else if(!el._custom && window.ta){ lb.textContent=window.ta(id); }
+        });
+      });
+    }catch(e){}
+    /* 兜底自检：若桌面一个图标都没渲染出来，强制补一次，避免整屏空白 */
+    if(!g.children.length && !dk.children.length){
+      var fb=apps.filter(function(x){return x.id!=="debug"});
+      fb.forEach(function(a){ g.appendChild(mkIcon(a)); });
+    }
+    if(window.__applyWallpaper) { try{ window.__applyWallpaper(); }catch(e){} }
+  }
+  renderDesktop();
+
+  /* navigation */
+  function openApp(id){
+    var p=$("page-"+id); if(!p) return;
+    p.classList.add("active"); stack.push(id);
+    if(recentsList.indexOf(id)<0) recentsList.push(id);
+    if(id==="sms") renderSmsList();
+    if(id==="team") renderTeam("chats");
+    if(id==="clock") renderClock();
+    if(id==="files") renderFiles("root");
+    if(id==="browser") renderBrowser();
+    if(id==="map") renderMap();
+    if(id==="ijia") renderIjia();
+    if(id==="settings") renderSettings("main");
+  }
+  function closeTop(){
+    if(stack.length>0){ var id=stack.pop(),p=$("page-"+id); if(p) p.classList.remove("active"); if(id==="settings") stopMem(); }
+  }
+  function goHome(){ stack.forEach(function(id){var p=$("page-"+id);if(p)p.classList.remove("active")}); stack=[]; closeShade(); stopMem(); }
+  document.querySelectorAll("[data-back]").forEach(function(b){ b.onclick=function(){ closeTop() } });
+  $("nav-back").onclick=function(){
+    if(kbIsOpen()){ closeKeyboard();
+      var ti=$("team-input"); if(ti) ti.textContent = teamDraft || "输入消息…";
+      return; }
+    if($("recents").classList.contains("open")){ closeRecents(); return; }
+    if($("debugapp").classList.contains("active")){ $("debugapp").classList.remove("active"); return; }
+    if($("kukuapp").classList.contains("active")){ $("kukuapp").classList.remove("active"); return; }
+    if($("sbpanel").classList.contains("active")){ $("sbpanel").classList.remove("active"); return; }
+    if($("wifipanel").classList.contains("active")){ $("wifipanel").classList.remove("active"); return; }
+    if($("pwdmask").classList.contains("open")){ closePwd(); return; }
+    if($("outcall").classList.contains("active")){ endOutgoing(); return; }
+    if(stack.length>0) closeTop(); else toast("已在主屏幕");
+  };
+  $("nav-home").onclick=function(){ closeKeyboard(); closeRecents(); $("debugapp").classList.remove("active"); $("sbpanel").classList.remove("active"); goHome(); };
+  $("nav-recents").onclick=function(){ openRecents(); };
+
+  /* quick settings */
+  var shade=$("shade"), shadeOpen=false, startY=0;
+  $("screen").addEventListener("touchstart",function(e){ if(stack.length===0&&e.touches[0].clientY<60) startY=e.touches[0].clientY },{passive:true});
+  $("screen").addEventListener("touchmove",function(e){ if(startY>0&&e.touches[0].clientY-startY>30&&!shadeOpen){ openShade(); startY=0 } },{passive:true});
+  $("statusbar").onclick=function(){ openShade(); };
+  function openShade(){ shade.classList.add("open"); shadeOpen=true; }
+  function closeShade(){ shade.classList.remove("open"); shadeOpen=false; }
+  shade.onclick=function(e){ if(e.target===shade||e.target.className==="shade-notif") closeShade(); };
+  document.querySelectorAll(".qs").forEach(function(q){
+    q.onclick=function(){
+      var key=q.getAttribute("data-qs");
+      if(key==="data"){
+        if(typeof simInserted==="undefined" || !simInserted){ toast("无 SIM 卡，移动数据不可用"); return; }
+        dataOn=!dataOn;
+        q.classList.toggle("on", dataOn);
+        var smd=$("set-data-val"), ssw=$("set-data-switch");
+        if(smd) smd.textContent = dataOn?"开启":"关闭";
+        if(ssw) ssw.classList.toggle("on", dataOn);
+        toast("移动数据已"+(dataOn?"开启":"关闭"));
+        return;
+      }
+      if(key==="bt"){ toast("蓝牙不可用"); return; }
+      if(key==="wlan"){
+        wlanOn=!wlanOn;
+        q.classList.toggle("on", wlanOn);
+        applyWlan();
+        toast("无线局域网已"+(wlanOn?"开启":"关闭"));
+        return;
+      }
+      q.classList.toggle("on"); toast(q.textContent.trim()+(q.classList.contains("on")?" on":" off"));
+    };
+  });
+
+  /* recents */
+  var recents=$("recents");
+  function openRecents(){
+    recents.innerHTML="";
+    if(recentsList.length===0){ recents.innerHTML='<div class="rec-card">没有最近的应用</div>'; }
+    else{
+      recentsList.forEach(function(id){
+        var a=apps.filter(function(x){return x.id===id})[0]||{name:id,ic:"📱"};
+        var c=document.createElement("div"); c.className="rec-card"; c.textContent=a.name;
+        c.onclick=function(){ closeRecents(); if(id==="debug") openDebug(); else openApp(id); };
+        recents.appendChild(c);
+      });
+    }
+    recents.classList.add("open");
+  }
+  function closeRecents(){ recents.classList.remove("open"); }
+  recents.onclick=function(e){ if(e.target===recents) closeRecents(); };
+
+  /* phone */
+  var padKeys=[{n:"1",l:""},{n:"2",l:"ABC"},{n:"3",l:"DEF"},{n:"4",l:"GHI"},{n:"5",l:"JKL"},{n:"6",l:"MNO"},{n:"7",l:"PQRS"},{n:"8",l:"TUV"},{n:"9",l:"WXYZ"},{n:"*",l:""},{n:"0",l:"+"},{n:"#",l:""}];
+  var dialNum="", dialPad=$("dial-pad");
+  padKeys.forEach(function(k){
+    var el=document.createElement("div"); el.className="dial-key";
+    el.innerHTML='<span class="n">'+k.n+'</span><span class="l">'+k.l+'</span>';
+    el.onclick=function(){ dialNum+=k.n; updDial(); }; dialPad.appendChild(el);
+  });
+  function updDial(){ $("dial-num").innerHTML = dialNum?dialNum:"&nbsp;"; }
+  $("dial-del").onclick=function(){ dialNum=dialNum.slice(0,-1); updDial(); };
+  $("dial-call").onclick=function(){
+    if(!dialNum){ toast("请输入号码"); return; }
+    showOutgoing(dialNum);
+  };
+
+  var outTimer=null;
+  function showOutgoing(num){
+    $("oc-num").textContent=num;
+    $("oc-status").textContent="Calling…";
+    $("outcall").classList.add("active");
+    clearTimeout(outTimer);
+    outTimer=setTimeout(function(){
+      var st=$("oc-status"); if(st && $("outcall").classList.contains("active")) st.textContent="Call ended (demo, no SIM)";
+      setTimeout(endOutgoing,1200);
+    },3000);
+  }
+  function endOutgoing(){ clearTimeout(outTimer); $("outcall").classList.remove("active"); dialNum=""; updDial(); }
+  $("oc-end").onclick=endOutgoing;
+  $("oc-speaker").onclick=function(){ this.textContent = this.textContent.indexOf("on")>=0 ? "Speaker" : "Speaker on"; };
+
+  /* messages */
+  var smsData=[
+    {name:"妈妈",color:"#ea4335",time:"09:12",prev:"记得按时吃午饭",chat:[["m","你到家了吗？"],["u","到了，刚进门~"],["m","记得按时吃午饭"]]},
+    {name:"10086",color:"#4285f4",time:"08:30",prev:"您本月已用 3.2GB 流量",chat:[["m","尊敬的用户，您本月已使用 3.2GB 流量。"]]},
+    {name:"张伟",color:"#34a853",time:"昨天",prev:"这周末还去吗？",chat:[["m","这周末还去吗？"],["u","去啊，几点？"],["m","晚上7点，老地方"]]},
+    {name:"快递",color:"#fbbc05",time:"周一",prev:"您的包裹已放入快递柜",chat:[["m","您的包裹已放入快递柜，取件码 8842。"]]},
+    {name:"谷歌",color:"#4285f4",time:"6/21",prev:"您的验证码是 8471",chat:[["m","您的验证码是 8471。"]]}
+  ];
+  var smsChatIdx=-1;
+  window.SmsData=smsData;
+  window.renderSmsList=function(){ renderSmsList(); };
+  window.SmsChatIdx=function(){ return smsChatIdx; };
+  function renderSmsList(){
+    var b=$("sms-body"); b.innerHTML=""; b.classList.remove("in-chat"); $("sms-title").textContent="信息";
+    smsChatIdx=-1;
+    smsData.forEach(function(s,i){
+      var el=document.createElement("div"); el.className="msg-item";
+      var badge = s.badge>0 ? '<span class="tm-badge">'+s.badge+'</span>' : '';
+      el.innerHTML='<div class="avatar" style="background:'+s.color+'">'+s.name.charAt(0)+badge+'</div><div class="m-main"><div class="m-top"><span class="m-name">'+s.name+'</span><span class="m-time">'+s.time+'</span></div><div class="m-prev">'+s.prev+'</div></div>';
+      el.onclick=function(){ renderChat(i); }; b.appendChild(el);
+    });
+  }
+  var smsDraft="";
+  function renderChat(i){
+    var s=smsData[i], b=$("sms-body"); b.innerHTML=""; $("sms-title").textContent=s.name; b.classList.add("in-chat");
+    smsChatIdx=i;
+    var chat=document.createElement("div"); chat.className="chat";
+    s.chat.forEach(function(c){ var bub=document.createElement("div"); bub.className="bubble "+(c[0]==="m"?"them":"me"); bub.textContent=c[1]; chat.appendChild(bub); });
+    b.appendChild(chat);
+    var input=document.createElement("div"); input.setAttribute("data-inputbar","1"); input.style.cssText="display:flex;gap:8px;padding:10px 12px;align-items:center;border-top:1px solid var(--divider);flex:none";
+    input.innerHTML='<div id="sms-input" style="flex:1;background:#f1f3f4;border-radius:18px;padding:9px 14px;font-size:13px;color:#9aa0a6">输入消息…</div><div id="sms-send" style="background:var(--blue);color:#fff;border-radius:16px;padding:8px 16px;font-size:13px;cursor:pointer">发送</div>';
+    b.appendChild(input);
+    smsDraft="";
+    $("sms-input").onclick=function(){
+      openKeyboard({
+        getValue:function(){ return smsDraft; },
+        setValue:function(v){ smsDraft=v; $("sms-input").textContent = v? v : "输入消息…"; $("sms-input").style.color = v?"#202124":"#9aa0a6"; },
+        onDone:function(){}
+      });
+    };
+    $("sms-send").onclick=function(){
+      if(!simInserted){ toast("未插入 SIM 卡，发送失败"); return; }
+      var txt=(smsDraft||"").trim();
+      if(!txt){ toast("请先输入消息内容"); return; }
+      s.chat.push(["me",txt]);
+      s.prev=txt; s.time="Now";
+      smsDraft="";
+      if($("sms-input")){ $("sms-input").textContent="输入消息…"; $("sms-input").style.color="#9aa0a6"; }
+      renderChat(i);
+      scrollSmsChat();
+      if(typeof renderSmsList==="function" && !$("page-sms").classList.contains("active")){}
+    };
+    function scrollSmsChat(){
+      var sc=$("sms-body").querySelector(".chat");
+      if(sc){ requestAnimationFrame(function(){ sc.scrollTop=sc.scrollHeight; }); }
+    }
+    window.ScrollSmsChat = scrollSmsChat;
+    var backBtn=document.querySelector("#page-sms [data-back]");
+    backBtn.onclick=function(){ if($("sms-body").querySelector(".chat")){ smsChatIdx=-1; renderSmsList(); return; } closeTop(); };
+  }
+
+  /* ===== Team ===== */
+  var teamData=[
+    {name:"班级群(17)",type:"grp",color:"#07c160",ic:"👥",time:"10:24",prev:"Wyx：做完了，已提交",badge:2,
+     chat:[["m","李老师","欢迎加入班级群！"],
+           ["m","李老师","作业7本周五截止。"],
+           ["m","Wyx","我做好幻灯片了。"],
+           ["m","Wyx","做完了，已提交"]]},
+    {name:"李老师",type:"friend",color:"#4285f4",ic:"👩‍🏫",time:"周一",prev:"课堂上见。",badge:0,
+     chat:[["m","李老师","上课前请复习第5章。"],
+           ["m","李老师","课堂上见。"]]},
+    {name:"朋友Wyx",type:"friend",color:"#ff7043",ic:"🧑",time:"周日",prev:"哈哈 那好吧  ",badge:0,
+     chat:[["me","我","中午还一起吃饭吗？"],
+           ["m","朋友Wyx","好啊，食堂见？"],
+           ["me","我","嗯，12点。"],
+           ["m","朋友Wyx","哈哈 那好吧"]]}
+  ];
+  var teamTab="chats", teamChatIdx=-1, teamDraft="";
+  function renderTeam(tab){
+    if(tab) teamTab=tab;
+    var b=$("team-body"); b.innerHTML=""; b.classList.remove("in-chat"); teamChatIdx=-1;
+    $("team-title").textContent = teamTab==="chats" ? "团队" : (teamTab==="me" ? "我" : "功能");
+    document.querySelectorAll("#team-tabs .t").forEach(function(t){
+      t.classList.toggle("on", t.getAttribute("data-teamtab")===teamTab);
+    });
+    if(teamTab==="chats"){
+      var sw=document.createElement("div"); sw.className="tm-search";
+      sw.innerHTML='<div class="box">🔍 搜索</div>'; b.appendChild(sw);
+      teamData.forEach(function(c,i){
+        var el=document.createElement("div"); el.className="tm-row";
+        var badge = c.badge>0 ? '<span class="tm-badge">'+c.badge+'</span>' : '';
+        el.innerHTML='<div class="tm-avatar '+(c.type==="grp"?"grp":"")+'" style="background:'+c.color+'">'+c.ic+badge+'</div>'+
+          '<div class="tm-main"><div class="tm-top"><span class="tm-name">'+c.name+'</span><span class="tm-time">'+c.time+'</span></div>'+
+          '<div class="tm-prev">'+c.prev+'</div></div>'+(c.badge>0?'<span class="tm-dot"></span>':'');
+        el.onclick=function(){ renderTeamChat(i); };
+        b.appendChild(el);
+      });
+    } else if(teamTab==="me"){
+      var me=document.createElement("div"); me.className="tm-me";
+      me.innerHTML='<div class="big-av">🤟</div><div><div class="nm">lybsy(busy...)</div>'+
+        '<div class="id">UID: EE11100432<br>TID: 06</div></div>';
+      b.appendChild(me);
+      var w=document.createElement("div"); w.className="tm-wallet";
+      w.innerHTML='<div class="lbl">账户余额</div><div class="amt">10,761.6<span class="cur">USD</span></div>';
+      b.appendChild(w);
+      var g=document.createElement("div"); g.className="tm-grid";
+      [["📷","朋友圈"],["⭐","收藏"],["🎨","主题"],["⚙️","设置"]].forEach(function(f){
+        var d=document.createElement("div"); d.className="tm-fn";
+        d.innerHTML='<div class="fic">'+f[0]+'</div><div class="flb">'+f[1]+'</div>';
+        d.onclick=function(){ toast("仅演示，无实际操作") };
+        g.appendChild(d);
+      });
+      b.appendChild(g);
+    } else {
+      var g2=document.createElement("div"); g2.className="tm-grid";
+      [["➕","Add friend"],["📱","Scan"],["🎥","Video"],["💰","Pay / Receive"]].forEach(function(f){
+        var d=document.createElement("div"); d.className="tm-fn";
+        d.innerHTML='<div class="fic">'+f[0]+'</div><div class="flb">'+f[1]+'</div>';
+        d.onclick=function(){ toast("仅演示，无实际操作") };
+        g2.appendChild(d);
+      });
+      b.appendChild(g2);
+      var tip=document.createElement("div");
+      tip.style.cssText="padding:16px;font-size:12px;color:#5f6368;line-height:1.7";
+      tip.textContent="All features are demo placeholders. No network, no account, no real actions.";
+      b.appendChild(tip);
+    }
+  }
+  function renderTeamChat(i){
+    var c=teamData[i], b=$("team-body"); b.innerHTML=""; b.classList.add("in-chat"); teamChatIdx=i;
+    c.badge=0; /* 打开会话即清未读红点 */
+    $("team-title").textContent=c.name;
+    var chat=document.createElement("div"); chat.className="chat";
+    c.chat.forEach(function(m){
+      var wrap=document.createElement("div");
+      wrap.className="bubble "+(m[0]==="me"?"me":"them");
+      var body=(m.length>=3)?m[2]:m[1];
+      var txt=(m[0]==="me"?"":(c.type==="grp" && m.length>=3 ? m[1]+": ":""))+body;
+      wrap.textContent=txt; chat.appendChild(wrap);
+    });
+    b.appendChild(chat);
+    var bar=document.createElement("div"); bar.className="tm-input-bar";
+    bar.innerHTML='<div class="fld" id="team-input">输入消息…</div><div class="snd" id="team-send">发送</div>';
+    b.appendChild(bar);
+    teamDraft="";
+    /* 自动滚到最新一条消息 */
+    requestAnimationFrame(function(){ chat.scrollTop=chat.scrollHeight; });
+    function setDraft(v){
+      teamDraft=v;
+      var fld=$("team-input"); if(!fld) return;
+      fld.textContent = v ? v : "输入消息…";
+      fld.style.color = v ? "#202124" : "#9aa0a6";
+    }
+    $("team-input").onclick=function(){
+      openKeyboard({
+        getValue:function(){ return teamDraft; },
+        setValue:setDraft,
+        onDone:function(){}
+      });
+    };
+    $("team-send").onclick=function(){
+      if(!teamDraft || !teamDraft.trim()){ toast("请输入消息内容"); return; }
+      c.chat.push(["me", "", teamDraft.trim()]);
+      c.prev = teamDraft.trim();
+      c.time = "Now";
+      setDraft("");
+      closeKeyboard();
+      renderTeamChat(i);
+    };
+    var backBtn=document.querySelector("#page-team [data-back]");
+    backBtn.onclick=function(){ if(teamChatIdx>=0){ renderTeam("chats"); return; } closeTop(); };
+  }
+  document.querySelectorAll("#team-tabs .t").forEach(function(t){
+    t.onclick=function(){ closeKeyboard(); renderTeam(t.getAttribute("data-teamtab")); };
+  });
+
+  /* clock */
+  var stopTimer=null, stopMs=0, stopRunning=false, timerLeft=0, timerRun=null;
+  function renderClock(){
+    var active=document.querySelector(".tab.active").getAttribute("data-clock"), b=$("clock-body"); b.innerHTML="";
+    if(active==="world"){
+      var d=new Date();
+      b.innerHTML='<div class="clock-body"><div class="big-time" id="world-clock">'+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())+'</div><div style="color:#5f6368;margin-top:8px;font-size:14px">Local time (real)</div></div><div class="tz-item"><div><div style="font-size:14px">Beijing</div><div class="z">GMT+8 · same as device</div></div><div class="c">'+pad(d.getHours())+':'+pad(d.getMinutes())+'</div></div>';
+    }else if(active==="timer"){
+      b.innerHTML='<div class="clock-body"><div class="stop-t" id="timer-disp">'+fmtT(timerLeft)+'</div><div class="btn-row"><div class="rbtn" data-add="60">+1 min</div><div class="rbtn" data-add="10">+10s</div></div><div class="btn-row"><div class="rbtn" id="timer-reset">Reset</div><div class="rbtn primary" id="timer-toggle">Start</div></div></div>';
+      b.querySelectorAll("[data-add]").forEach(function(el){ el.onclick=function(){ timerLeft+=parseInt(this.getAttribute("data-add")); updTimer(); }; });
+      $("timer-toggle").onclick=function(){ if(timerRun){clearInterval(timerRun);timerRun=null;this.textContent="Start";return;} this.textContent="Pause"; timerRun=setInterval(function(){ if(timerLeft>0){timerLeft--;updTimer()}else{clearInterval(timerRun);timerRun=null;toast("计时结束");$("timer-toggle").textContent="Start"} },1000); };
+      $("timer-reset").onclick=function(){ clearInterval(timerRun); timerRun=null; timerLeft=0; updTimer(); $("timer-toggle").textContent="Start"; };
+    }
+  }
+  function fmtT(s){ return pad(Math.floor(s/60))+":"+pad(s%60); }
+  function updTimer(){ var el=$("timer-disp"); if(el) el.textContent=fmtT(timerLeft); }
+  document.querySelectorAll(".tab").forEach(function(t){ t.onclick=function(){ document.querySelectorAll(".tab").forEach(function(x){x.classList.remove("active")}); this.classList.add("active"); renderClock(); }; });
+
+  /* files */
+  var fs={ root:[["📁","Download",""],["📁","DCIM",""],["📁","Music",""],["📁","Documents",""],["📁","Movies",""],["📄","readme.txt","1.2 KB"]], Download:[["📄","Debug.apk","1.2 MB"],["📄","夸夸软件系统组件.apk","3.6 MB"],["📄","photo_2018.jpg","2.1 MB"],["📄","data.csv","128 KB"]], DCIM:[["📄","IMG_001.jpg","3.4 MB"],["📄","IMG_002.jpg","2.9 MB"]], Music:[["🎵","song01.mp3","4.2 MB"]], Documents:[["📄","resume.pdf","256 KB"]], Movies:[["🎬","clip.mp4","88 MB"]] };
+  function renderFiles(dir){
+    var b=$("files-body"); b.innerHTML="";
+    var crumb=document.createElement("div"); crumb.className="crumb"; crumb.textContent="/"+(dir==="root"?"storage/emulated/0":dir)+" "; b.appendChild(crumb);
+    if(dir!=="root"){
+      var up=document.createElement("span"); up.textContent="/.."; up.style.color="#1a73e8"; up.style.cursor="pointer"; up.style.marginLeft="8px";
+      up.onclick=function(){ renderFiles("root") }; crumb.appendChild(up);
+    }
+    (fs[dir]||[]).forEach(function(f){
+      var el=document.createElement("div"); el.className="file-item";
+      el.innerHTML='<span class="f-ic">'+f[0]+'</span><span class="f-name">'+f[1]+'</span><span class="f-size">'+f[2]+'</span>';
+      if(f[0]==="📁"){ el.onclick=function(){ renderFiles(f[1]) }; }
+      else if(APK[f[1]]){ el.onclick=function(){ if(installedApps[f[1]]){ toast(f[1]+" is already installed"); } else openInstaller(f[1]); }; }
+      else{ el.onclick=function(){ toast("Demo file, cannot open") }; }
+      b.appendChild(el);
+    });
+  }
+
+  /* settings */
+  var memInterval=null;
+  function renderSettings(view){
+    var b=$("set-body"); b.innerHTML="";
+    var titles={main:"设置",about:"关于手机",dev:"开发者选项",mem:"内存",wifi:"无线局域网",general:"通用",lang:"语言"};
+    $("set-title").textContent=titles[view]||view;
+    var backBtn=document.querySelector("#page-settings [data-back]");
+    if(backBtn) backBtn.onclick=function(){
+      var _p={mem:"dev",wifi:"main",dev:"main",about:"main",general:"main",langinput:"general",ime:"general",personalize:"general"};
+      if(Object.prototype.hasOwnProperty.call(_p,view)) renderSettings(_p[view]);
+      else closeTop();
+    };
+    if(view==="main"){
+      var wlanSub = !wlanOn ? "关闭" : (connectedSSID?("已连接到 "+connectedSSID):"点按以选择网络");
+      var dataSub = !simInserted ? "无 SIM 卡" : (dataOn ? "开启" : "关闭");
+      var dataTyp = (simInserted && dataOn) ? "on" : "off";
+      b.innerHTML=group([item("📶","无线局域网",wlanSub,"arrow","wlan"),item("🔷","蓝牙","不可用","off","bt"),item("📱","移动数据",dataSub,dataTyp,"data")])+group([item("⚙️","通用","语言、时间、显示","arrow","general"),item("📱","关于手机","VOS 9.1","arrow","about"),item("👨‍💻","开发者选项","已启用","arrow","dev")]);
+      b.querySelector('[data-go="wlan"]').onclick=function(){ renderWifi(); };
+      var dataRow=b.querySelector('[data-sw="data"]');
+      if(dataRow){
+        dataRow.style.cursor = simInserted ? "pointer" : "not-allowed";
+        dataRow.onclick=function(){
+          if(!simInserted){ toast("无 SIM 卡，移动数据不可用"); return; }
+          dataOn=!dataOn;
+          var qs=dataQs["data"]; if(qs) qs.classList.toggle("on", dataOn);
+          var smd=$("set-data-val"), ssw=$("set-data-switch");
+          if(smd) smd.textContent = dataOn?"开启":"关闭";
+          if(ssw) ssw.classList.toggle("on", dataOn);
+          this.classList.toggle("on", dataOn);
+          this.parentNode.querySelector(".t2").textContent = dataOn?"开启":"关闭";
+          toast("移动数据已"+(dataOn?"开启":"关闭"));
+        };
+      }
+      b.querySelector('[data-go="general"]').onclick=function(){ renderSettings("general") };
+      b.querySelector('[data-go="about"]').onclick=function(){ renderSettings("about") };
+      b.querySelector('[data-go="dev"]').onclick=function(){ renderSettings("dev") };
+    }else if(view==="wifi"){
+      renderWifi();
+    }else if(view==="about"){
+      b.innerHTML='<div class="about-hero"><div class="robot"></div><div class="ver"></div><div class="model">模拟恐怖内置设备</div></div>'+group([kv("版本","鲤鱼dev_check1.0"),kv("内核版本","4.9.112-demo"),kv("硬件","2GB 内存 + 32GB 存储"),kv("EMEI","000000000")]);
+    }else if(view==="dev"){
+      b.innerHTML='<div class="set-subtitle">监控</div>'+group([item("🧠","内存","查看内存使用情况","arrow","mem")])+'<div class="set-subtitle">调试</div>'+group([kv("USB 调试","已启用"),kv("窗口动画缩放","1 倍")]);
+      b.querySelector('[data-go="mem"]').onclick=function(){ renderSettings("mem") };
+    }else if(view==="mem"){
+      b.innerHTML='<div class="set-subtitle">内存使用情况</div><div class="mem-wrap"><div class="mem-row"><div class="lbl"><span>总内存</span><span>2.0 GB</span></div><div class="mem-bar"><i style="width:100%"></i></div></div><div class="mem-row"><div class="lbl"><span>已用</span><span>1.14 GB</span></div><div class="mem-bar"><i style="width:57%"></i></div></div><div class="mem-row"><div class="lbl"><span>可用</span><span>0.86 GB</span></div><div class="mem-bar"><i style="width:43%;background:#34a853"></i></div></div></div><div class="set-subtitle">详情</div>'+group([kv("进程数","约 148"),kv("数据来源","静态快照")]);
+    }else if(view==="general"){
+      var _t=window.t||function(x){return x;};
+      var _langNow=(window.PhoneLang==='zh')?'简体中文':'English';
+      b.innerHTML=group([item("🌐",_t('languageRow'),_langNow,"arrow","langinput"),item("⌨️",_t('inputMethod'),_t('currentIme'),"arrow","ime"),item("🎨",_t('personalize'),"","arrow","personalize")]);
+      var _g1=b.querySelector('[data-go="langinput"]'); if(_g1) _g1.onclick=function(){ (window.renderSettings||renderSettings)('langinput'); };
+      var _g2=b.querySelector('[data-go="ime"]'); if(_g2) _g2.onclick=function(){ (window.renderSettings||renderSettings)('ime'); };
+      var _g3=b.querySelector('[data-go="personalize"]'); if(_g3) _g3.onclick=function(){ (window.renderSettings||renderSettings)('personalize'); };
+    }
+  }
+  function item(ic,t1,t2,type,key){
+    var idAttr = key==="data" ? ' id="set-data-switch"' : '';
+    var right=type==="on"?'<div class="switch on"'+idAttr+' data-sw="'+key+'"></div>':type==="off"?'<div class="switch disabled"'+idAttr+' data-sw="'+key+'"></div>':'<span class="s-val">›</span>';
+    var go=type==="arrow"?' data-go="'+key+'"':'';
+    var t2html = key==="data" ? '<div class="t2" id="set-data-val">'+t2+'</div>' : '<div class="t2">'+t2+'</div>';
+    return '<div class="set-item"'+go+'><div class="s-ic">'+ic+'</div><div class="s-txt"><div class="t1">'+t1+'</div>'+t2html+'</div>'+right+'</div>';
+  }
+  function kv(k,v){ return '<div class="set-item"><div class="s-txt"><div class="t1">'+k+'</div></div><span class="s-val">'+v+'</span></div>'; }
+  function group(s){ return '<div class="set-group">'+s+'</div><div class="group-gap"></div>'; }
+  function stopMem(){ if(memInterval){ clearInterval(memInterval); memInterval=null; } }
+
+  /* WLAN list */
+  function renderWifi(){
+    var b=$("set-body"); b.innerHTML=""; $("set-title").textContent="无线局域网";
+    var backBtn=document.querySelector("#page-settings [data-back]");
+    if(backBtn) backBtn.onclick=function(){ renderSettings("main"); };
+    var head='<div class="set-group"><div class="set-item"><div class="s-ic">📶</div><div class="s-txt"><div class="t1">无线局域网</div><div class="t2">'+(wlanOn?"开启":"关闭")+'</div></div><div class="switch'+(wlanOn?" on":"")+'" id="wifi-switch"></div></div></div><div class="group-gap"></div>';
+    b.innerHTML=head+'<div class="set-subtitle">可用网络</div><div class="set-group" id="wifi-list"></div><div class="group-gap"></div><div style="padding:12px 16px;font-size:12px;color:var(--sub);line-height:1.6"></div>';
+    var sw=$("wifi-switch");
+    if(sw) sw.onclick=function(e){ e.stopPropagation(); wlanOn=!wlanOn; applyWlan(); renderWifi(); toast("无线局域网已"+(wlanOn?"开启":"关闭")); };
+    var list=$("wifi-list");
+    WIFI_NETS.forEach(function(n){
+      var el=document.createElement("div"); el.className="set-item";
+      var connected = wlanOn && connectedSSID===n.ssid;
+      var lock = n.sec?'<span class="wifi-lock">🔒</span>':'';
+      var state = connected?'<span class="wifi-connected">已连接</span>':'<span class="s-val">›</span>';
+      el.innerHTML='<div class="s-ic">📶</div><div class="s-txt"><div class="t1">'+n.ssid+lock+'</div><div class="t2">'+(n.sec?"加密网络":"开放网络")+'</div></div>'+state;
+      el.onclick=function(){
+        if(!wlanOn){ toast("请先开启无线局域网"); return; }
+        if(connected){ toast("已连接到 "+n.ssid); return; }
+        if(n.sec){ openPwd(n); } else { doConnect(n.ssid); }
+      };
+      list.appendChild(el);
+    });
+  }
+  function doConnect(ssid){ connectedSSID=ssid; applyWlan(); if($("set-title").textContent==="无线局域网") renderWifi(); toast("已连接到 "+ssid); }
+
+  /* password dialog (uses virtual keyboard) */
+  var pwdTarget=null;
+  function openPwd(n){ pwdTarget=n; $("pd-ssid").textContent=n.ssid; $("pd-input").value=""; $("pwdmask").classList.add("open"); }
+  function closePwd(){ $("pwdmask").classList.remove("open"); pwdTarget=null; }
+  $("pd-input").onclick=function(){
+    openKeyboard({
+      getValue:function(){ return $("pd-input").value; },
+      setValue:function(v){ $("pd-input").value=v; },
+      onDone:function(){}
+    });
+  };
+  $("pd-cancel").onclick=closePwd;
+  $("pd-ok").onclick=function(){
+    if(!pwdTarget) return;
+    if($("pd-input").value===pwdTarget.pwd){ var s=pwdTarget.ssid; closePwd(); doConnect(s); }
+    else{ toast("密码错误，请重试"); $("pd-input").value=""; }
+  };
+
+  /* debug → WiFi password panel */
+  $("mi-wifi").onclick=function(){
+    var l=$("wifip-list"); l.innerHTML="";
+    WIFI_NETS.forEach(function(n){
+      var el=document.createElement("div"); el.className="wifi-pwd-item";
+      el.innerHTML='<span class="w-name">'+n.ssid+(n.sec?' 🔒':'')+'</span>'+(n.sec?'<span class="w-pwd">'+n.pwd+'</span>':'<span class="w-open">开放 · 无密码</span>');
+      l.appendChild(el);
+    });
+    $("wifipanel").classList.add("active");
+  };
+  $("wifip-back").onclick=function(){ $("wifipanel").classList.remove("active"); };
+
+  /* ===== installer (multi-apk) ===== */
+  var KUKU_APK="夸夸软件系统组件.apk";
+  var APK={
+    "Debug.apk":{name:"Debug Tools",ver:"1.0 (debug)",pkg:"com.demo.debugtool",size:"1.2 MB",ic:"🛠️",bg:"linear-gradient(135deg,#4285f4,#34a853)",after:"debug"},
+    [KUKU_APK]:{name:"夸夸软件系统组件",ver:"3.6.0 (stable)",pkg:"com.kuku.component",size:"3.6 MB",ic:"🧩",bg:"linear-gradient(135deg,#ff9800,#f44336)",after:"kuku"}
+  };
+  var installedApps={};
+  var currentApk=null;
+  function openInstaller(name){
+    name=name||"Debug.apk";
+    currentApk=name;
+    var a=APK[name]||APK["Debug.apk"];
+    var ni=document.querySelector("#installer .inst-icon"); if(ni) ni.textContent=a.ic;
+    var nn=$("inst-name"); if(nn) nn.textContent=name;
+    var ns=document.querySelector("#installer .inst-size"); if(ns) ns.textContent=a.size+" · "+a.name;
+    var rows=document.querySelectorAll("#installer .inst-info .row .v");
+    if(rows.length>=4){ rows[0].textContent=a.name; rows[1].textContent=a.ver; rows[2].textContent=a.pkg; rows[3].textContent=a.size; }
+    $("installer").classList.add("active");
+    $("inst-actions").style.display="flex";
+    $("inst-progress").style.display="none";
+    $("inst-done").style.display="none";
+    $("inst-bar").style.width="0";
+  }
+  function closeInstaller(){ $("installer").classList.remove("active"); }
+  function launchInstalled(after){
+    renderDesktop();
+    if(after==="debug") openDebug();
+    else if(after==="kuku"){ /* 仅安装前置组件，不自动安装子应用，用户手动打开前置组件一键安装 */ }
+  }
+  $("inst-cancel").onclick=function(){ closeInstaller(); toast("已取消安装") };
+  $("inst-install").onclick=function(){
+    $("inst-actions").style.display="none";
+    $("inst-progress").style.display="block";
+    var p=0;
+    var t=setInterval(function(){
+      p+=Math.random()*18+8; if(p>=100){ p=100; clearInterval(t); setTimeout(function(){ $("inst-progress").style.display="none"; $("inst-done").style.display="block"; },300); }
+      $("inst-bar").style.width=p+"%";
+    },150);
+  };
+  $("inst-finish").onclick=function(){ closeInstaller() };
+  $("inst-open").onclick=function(){
+    var a=APK[currentApk]||APK["Debug.apk"];
+    installedApps[currentApk]=true;
+    if(currentApk==="Debug.apk") installed=true;
+    closeInstaller(); launchInstalled(a.after);
+  };
+
+  /* ===== Browser ===== */
+  var BUILTIN_SITES={
+    "kuku://home":{
+      name:"夸夸软件", ic:"🛒", builtin:true,
+      html:
+        '<div class="br-home-hero"><div class="g-logo"><span>K</span><span>u</span><span>k</span><span>u</span><span>A</span><span>p</span><span>p</span><span>s</span></div></div>'+
+        '<div class="br-search-fake" id="br-kuku-search">搜索应用、游戏…</div>'+
+        '<div class="br-appgrid">'+
+          '<div class="ba" data-brnav="taobao"><div class="ba-ic" style="background:#ff9800">🛒</div><div class="ba-nm">淘一淘</div></div>'+
+          '<div class="ba" data-brnav="map"><div class="ba-ic" style="background:#34a853">🗺️</div><div class="ba-nm">地图</div></div>'+
+          '<div class="ba" data-brnav="ijia"><div class="ba-ic" style="background:#202124">📹</div><div class="ba-nm">爱家监控</div></div>'+
+          '<div class="ba" data-brnav="__dl"><div class="ba-ic" style="background:#1a73e8">⬇️</div><div class="ba-nm">下载夸夸安装包</div></div>'+
+        '</div>'
+    },
+    "taobao://home":{
+      name:"淘一淘", ic:"🛒", builtin:true,
+      html:
+        '<div style="background:#ff9800;color:#fff;padding:12px;border-radius:8px;margin-bottom:10px"><b>淘一淘</b> · 手机版</div>'+
+        '<div class="br-search-fake" id="br-tb-search">Search 淘一淘…</div>'+
+        '<div class="br-prod"><div class="p-ic">👟</div><div class="p-info"><div class="p-name">Air 跑鞋 轻量透气</div><div class="p-price">¥ 199</div><div class="p-btn">加入购物车</div></div></div>'+
+        '<div class="br-prod"><div class="p-ic">🎧</div><div class="p-info"><div class="p-name">无线蓝牙耳机 降噪</div><div class="p-price">¥ 89</div><div class="p-btn">加入购物车</div></div></div>'+
+        '<div class="br-prod"><div class="p-ic">⌚</div><div class="p-info"><div class="p-name">智能手表 多功能</div><div class="p-price">¥ 299</div><div class="p-btn">加入购物车</div></div></div>'
+    }
+  };
+  var customSites={}; /* url -> {name,ic,html} (memory only) */
+  function allSites(){ var o={}; Object.keys(BUILTIN_SITES).forEach(function(k){o[k]=BUILTIN_SITES[k]}); Object.keys(customSites).forEach(function(k){o[k]=customSites[k]}); return o; }
+  var brCurrent="about:home";
+  function renderBrowser(url){
+    var b=$("br-body"); if(!b) return;
+    url=url||brCurrent||"about:home";
+    if(url==="about:home"){ brCurrent=url; renderBrHome(); return; }
+    var site=allSites()[url];
+    if(!site){ brCurrent=url; $("br-url").textContent=url; b.innerHTML='<div class="br-page"><h2>找不到页面</h2><p>无法打开“'+url+'”.</p></div>'; renderBrBookmarks(); return; }
+    brCurrent=url;
+    $("br-url").textContent=url;
+    b.innerHTML='<div class="br-page">'+site.html+'</div>';
+    renderBrBookmarks();
+    bindBrPage(url);
+  }
+  function renderBrHome(){
+    $("br-url").textContent="about:home";
+    var b=$("br-body");
+    b.innerHTML='<div class="br-page"><div class="br-home-hero"><div class="g-logo"><span>B</span><span>r</span><span>o</span><span>w</span><span>s</span><span>e</span><span>r</span></div></div>'+
+      '<div class="br-search-fake" id="br-home-search">搜索或输入预设地址…</div></div>';
+    renderBrBookmarks();
+    var s=$("br-home-search"); if(s) s.onclick=function(){ openBrUrlInput(); };
+  }
+  function renderBrBookmarks(){
+    var host=$("br-bookmarks"); if(!host) return; host.innerHTML="";
+    var sites=allSites();
+    Object.keys(sites).forEach(function(u){
+      var s=sites[u];
+      var el=document.createElement("div"); el.className="br-bm";
+      el.innerHTML='<div class="bm-ic">'+s.ic+'</div><div class="bm-nm">'+s.name+'</div>';
+      el.onclick=function(){ renderBrowser(u); };
+      host.appendChild(el);
+    });
+  }
+  function bindBrPage(url){
+    var b=$("br-body");
+    b.querySelectorAll("[data-brnav]").forEach(function(el){
+      el.onclick=function(){
+        var t=el.getAttribute("data-brnav");
+        if(t==="__dl"){ downloadKuKu(); return; }
+        if(t==="map"){ if(installedApps.__kukuSub&&installedApps.__kukuSub.map){ goHome(); openApp("map"); } else toast("请先安装夸夸组件并一键安装地图"); return; }
+        if(t==="ijia"){ if(installedApps.__kukuSub&&installedApps.__kukuSub.ijia){ goHome(); openApp("ijia"); } else toast("请先安装夸夸组件并一键安装爱家监控"); return; }
+        renderBrowser(t+"://home");
+      };
+    });
+    if(url==="ijia://home"){
+      var inp=$("br-ijia-file");
+      if(inp) inp.onchange=function(){
+        var f=inp.files&&inp.files[0]; if(!f) return;
+        var feed=$("br-ijia-feed");
+        feed.innerHTML='<video class="br-feed-video" src="'+URL.createObjectURL(f)+'" autoplay controls playsinline></video>'+
+          '<div class="br-note">正在预览：'+f.name+'（本地文件）</div>';
+        toast("相机画面已更新");
+      };
+    }
+  }
+  function downloadKuKu(){
+    if(!fs.Download.some(function(f){return f[1]===KUKU_APK})){
+      fs.Download.splice(1,0,["📄",KUKU_APK,"3.6 MB"]);
+    }
+    toast("Kuku Component.apk saved to Download");
+  }
+  function openBrUrlInput(){
+    openKeyboard({
+      getValue:function(){ return openBrUrlInput._v||""; },
+      setValue:function(v){ openBrUrlInput._v=v; $("br-url").textContent=v||"about:home"; },
+      onDone:function(){ var v=(openBrUrlInput._v||"").trim(); openBrUrlInput._v=""; if(v) renderBrowser(v); else renderBrHome(); }
+    });
+  }
+  $("br-url").onclick=function(){ openBrUrlInput(); };
+  $("br-go").onclick=function(){ var v=($("br-url").textContent||"").trim(); if(v&&v!=="about:home") renderBrowser(v); else renderBrHome(); };
+  $("br-home").onclick=function(){ renderBrHome(); };
+
+  /* ===== 地图 (installed app, placeholder for future nav) ===== */
+  function renderMap(){
+    var b=$("map-body"); if(!b) return;
+    b.innerHTML='<div style="height:100%;min-height:320px;background:repeating-linear-gradient(45deg,#e8f5e9,#e8f5e9 14px,#c8e6c9 14px,#c8e6c9 28px);display:flex;align-items:center;justify-content:center;font-size:44px;color:#66bb6a">🧭</div>';
+  }
+
+  /* ===== 爱家监控 (installed app) ===== */
+  function renderIjia(){
+    var b=$("ijia-body"); if(!b) return;
+    b.innerHTML=
+      '<div id="ijia-feed"><div style="color:#9aa0a6;font-size:13px;padding:8px 0">No camera feed.</div></div>'+
+      '<label class="br-upload" for="ijia-file">📤 Upload video</label>'+
+      '<input id="ijia-file" type="file" accept="video/*" style="display:none">';
+    var inp=$("ijia-file");
+    if(inp) inp.onchange=function(){
+      var f=inp.files&&inp.files[0]; if(!f) return;
+      var feed=$("ijia-feed");
+      feed.innerHTML='<video class="br-feed-video" src="'+URL.createObjectURL(f)+'" autoplay controls playsinline></video>';
+      toast("相机画面已更新");
+    };
+  }
+
+  /* ===== 夸夸组件（前置组件，一键安装子应用） ===== */
+  var KUKU_SUB=[{id:"taobao",name:"淘一淘",ic:"🛒",bg:"#ff9800"},{id:"map",name:"地图",ic:"🗺️",bg:"#34a853"},{id:"ijia",name:"爱家监控",ic:"📹",bg:"#202124"}];
+  function openKuku(){
+    if(!installedApps["夸夸软件系统组件.apk"]){ toast("请先安装夸夸软件系统组件"); return; }
+    $("kukuapp").classList.add("active");
+    renderKuku();
+  }
+  function renderKuku(){
+    var b=$("kuku-body"); if(!b) return;
+    if(!installedApps.__kukuSub) installedApps.__kukuSub={};
+    var sub=installedApps.__kukuSub;
+    var list=KUKU_SUB.map(function(s){
+      var done=!!sub[s.id];
+      return '<div class="debug-item"><div class="d-ic" style="background:'+s.bg+';color:#fff">'+s.ic+'</div><div class="d-txt"><div class="t1">'+s.name+'</div><div class="t2">'+(done?"已安装":"未安装")+'</div></div><div class="d-arrow">'+(done?"✓":"›")+'</div></div>';
+    }).join("");
+    var allDone=KUKU_SUB.every(function(s){return sub[s.id]});
+    b.innerHTML=
+      '<div style="padding:16px 16px 8px"><div style="font-size:15px;font-weight:600">夸夸软件系统组件</div>'+
+      '<div style="font-size:12px;color:var(--sub);margin-top:4px;line-height:1.6">点击下方一键安装，将淘一淘、地图、爱家监控安装到桌面。组件版本 3.6.0 (stable) · com.kuku.component</div></div>'+
+      '<div class="debug-menu">'+list+'</div>'+
+      '<div style="padding:12px 16px"><div class="inst-btn solid" id="kuku-install-all" style="width:100%;text-align:center;'+(allDone?"opacity:.5;pointer-events:none":"")+'">'+(allDone?"全部已安装":"一键安装全部")+'</div></div>';
+    var btn=$("kuku-install-all");
+    if(btn) btn.onclick=function(){
+      KUKU_SUB.forEach(function(s){ sub[s.id]=true; });
+      renderDesktop(); renderKuku();
+      toast("淘一淘 / 地图 / 爱家监控 已安装到桌面");
+    };
+  }
+  $("kuku-back").onclick=function(){ $("kukuapp").classList.remove("active"); };
+
+  /* ===== Browser console panel ===== */
+  function renderCsBookmarks(){
+    var host=$("cs-bm-list"); if(!host) return; host.innerHTML="";
+    var sites=allSites();
+    Object.keys(sites).forEach(function(u){
+      var s=sites[u];
+      var row=document.createElement("div"); row.className="cs-bm-row";
+      row.innerHTML='<div class="bm-ic">'+s.ic+'</div><div class="bm-info"><div class="bm-t">'+s.name+'</div><div class="bm-u">'+u+'</div></div>'+
+        (s.builtin?'<span class="bm-del locked">内置</span>':'<span class="bm-del">删除</span>');
+      if(!s.builtin){
+        row.querySelector(".bm-del").onclick=function(){ delete customSites[u]; renderCsBookmarks(); renderBrBookmarks(); csLog("已删除自定义网站："+s.name); };
+      }
+      host.appendChild(row);
+    });
+  }
+  $("cs-site-add").onclick=function(){
+    var u=($("cs-site-url").value||"").trim();
+    var n=($("cs-site-name").value||"").trim()||"Custom site";
+    var h=($("cs-site-html").value||"").trim()||'<p>(empty page)</p>';
+    if(!u){ toast("请填写网址"); return; }
+    customSites[u]={name:n,ic:"🌐",html:h};
+    renderCsBookmarks(); renderBrBookmarks();
+    csLog("已添加/更新网站："+n+" ("+u+")"); csToast("已添加/更新网站 · "+n);
+    toast("网站已添加");
+  };
+  $("cs-site-reset").onclick=function(){
+    customSites={}; renderCsBookmarks(); renderBrBookmarks(); $("cs-site-url").value=""; $("cs-site-name").value=""; $("cs-site-html").value="";
+    csLog("已恢复内置站点，清空自定义站点"); csToast("已恢复内置站点");
+  };
+
+  /* ===== Debug app ===== */
+  function openDebug(){
+    if(!installed){ toast("请先安装 Debug.apk"); openInstaller(); return; }
+    $("debugapp").classList.add("active");
+    if(recentsList.indexOf("debug")<0) recentsList.push("debug");
+  }
+  $("debug-back").onclick=function(){ $("debugapp").classList.remove("active"); };
+
+  /* status bar panel */
+  var sbDark=false, sbIconsHidden=false, sbClockHidden=false;
+  $("mi-sb").onclick=function(){ $("sbpanel").classList.add("active"); };
+  $("sbp-back").onclick=function(){ $("sbpanel").classList.remove("active"); };
+  function applySb(){
+    var sb=$("statusbar");
+    sb.classList.toggle("dark", sbDark);
+    sb.classList.toggle("hidden-icons", sbIconsHidden);
+    sb.classList.toggle("hidden-clock", sbClockHidden);
+    $("sb-theme-val").textContent = sbDark?"Dark (light icons)":"Light (dark icons)";
+    $("sb-icons-val").textContent = sbIconsHidden?"Icons hidden":"Icons shown";
+    $("sb-clock-val").textContent = sbClockHidden?"时钟已隐藏":"时钟已显示";
+  }
+  $("sb-theme").onclick=function(){ sbDark=!sbDark; applySb(); toast("状态栏主题已切换") };
+  $("sb-icons").onclick=function(){ sbIconsHidden=!sbIconsHidden; applySb(); toast(sbIconsHidden?"Icons hidden":"Icons shown") };
+  $("sb-clock").onclick=function(){ sbClockHidden=!sbClockHidden; applySb(); toast(sbClockHidden?"时钟已隐藏":"时钟已显示") };
+  $("sb-reset").onclick=function(){ sbDark=false; sbIconsHidden=false; sbClockHidden=false; applySb(); toast("已恢复默认") };
+
+  /* fake incoming call */
+  var callNames=["Mom","Zhang Wei","Unknown caller","10086","Courier"];
+  $("mi-call").onclick=function(){
+    var nm=callNames[Math.floor(Math.random()*callNames.length)];
+    $("call-name").textContent=nm;
+    $("call-num").textContent = nm==="Unknown caller"?"+86 138 0000 0000":nm==="10086"?"10086":"+86 139 **** ****";
+    $("call-status").textContent="Incoming call…";
+    $("callui").classList.add("active");
+  };
+  function closeCall(){ $("callui").classList.remove("active"); }
+  $("call-decline").onclick=function(){ closeCall(); toast("已拒绝来电") };
+  $("call-answer").onclick=function(){ $("call-status").textContent="In call 00:01"; toast("演示：通话已接通") };
+
+  /* fake notification */
+  var notifs=[
+    {ic:"💬",t:"WeChat",x:"You have a new message"},
+    {ic:"📦",t:"Delivery",x:"Your package is being delivered"},
+    {ic:"📧",t:"Gmail",x:"New message from Google"},
+    {ic:"🔔",t:"Debug",x:"This is a fake notification"},
+    {ic:"☁️",t:"Weather",x:"Partly cloudy today, 26°C"}
+  ];
+  var pnTimer=null;
+  $("mi-notif").onclick=function(){
+    var n=notifs[Math.floor(Math.random()*notifs.length)];
+    $("pn-ic").textContent=n.ic; $("pn-title").textContent=n.t; $("pn-text").textContent=n.x;
+    var el=$("pushnotif"); el.classList.add("show");
+    clearTimeout(pnTimer); pnTimer=setTimeout(function(){ el.classList.remove("show") },3200);
+  };
+  $("pushnotif").onclick=function(){ $("pushnotif").classList.remove("show"); toast("Open notification: "+$("pn-title").textContent) };
+
+  /* ===== 系统设置：SIM / 来电 / 通知 / 电量 ===== */
+  function csLogSys(msg){ if(typeof csLog==="function") csLog(msg); }
+  /* 控制台操作反馈：只在控制台右上角弹出，不出现在手机画面 */
+  function csToast(msg, kind){
+    var host=$("cs-toasts");
+    if(!host){ console.log(msg); return; }
+    var el=document.createElement("div");
+    el.className="cs-toast"+(kind==="err"?" err":"");
+    el.textContent=msg;
+    host.appendChild(el);
+    requestAnimationFrame(function(){ el.classList.add("show"); });
+    setTimeout(function(){ el.classList.remove("show"); setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); },220); }, 2400);
+  }
+  // SIM 卡（全局状态：号码仅控制台可见，状态栏只显示 SIM，不泄露号码）
+  var simInserted=false, simNumber="", dataOn=false;
+  Object.defineProperty(window,"simInserted",{get:function(){return simInserted}});
+  Object.defineProperty(window,"simNumber",{get:function(){return simNumber}});
+  Object.defineProperty(window,"dataOn",{get:function(){return dataOn},set:function(v){dataOn=!!v}});
+  function applySim(inserted, num){
+    simInserted=!!inserted; simNumber = inserted ? num : "";
+    if(!inserted) dataOn=false;
+    var nosim=$("nosim-label");
+    if(nosim){ nosim.textContent = inserted ? "SIM" : "No SIM"; }
+    // 控制中心移动数据开关
+    var qs=dataQs["data"];
+    if(qs){ qs.classList.toggle("disabled", !inserted); qs.classList.toggle("on", inserted && dataOn); }
+    // 设置页移动数据行
+    var smd=$("set-data-val"), ssw=$("set-data-switch");
+    if(smd) smd.textContent = !inserted ? "No SIM" : (dataOn ? "On" : "Off");
+    if(ssw) ssw.classList.toggle("on", inserted && dataOn);
+    if(ssw) ssw.classList.toggle("disabled", !inserted);
+    var st=$("cs-sim-state"); if(st) st.textContent = inserted ? ("当前：已插入 SIM 卡 · "+num) : "当前：无 SIM 卡。";
+  }
+  var dataQs={};
+  document.querySelectorAll("#shade .qs").forEach(function(q){ dataQs[q.getAttribute("data-qs")]=q; });
+  var simInsertBtn=$("cs-sim-insert"), simRemoveBtn=$("cs-sim-remove");
+  if(simInsertBtn){
+    simInsertBtn.onclick=function(){
+      var v=($("cs-sim").value||"").trim();
+      if(!/^\d{10}$/.test(v)){ csToast("请输入 10 位数字手机号","err"); csLogSys("SIM 插入失败：手机号需为 10 位数字"); return; }
+      applySim(true, v); csToast("SIM 卡已插入"); csLogSys("插入 SIM 卡 · "+v);
+    };
+  }
+  if(simRemoveBtn){
+    simRemoveBtn.onclick=function(){ applySim(false,""); csToast("SIM 卡已拔出"); csLogSys("拔出 SIM 卡"); };
+  }
+  // 模拟来电
+  var callFire=$("cs-call-fire");
+  function setAvatar(el, val){
+    val=(val||"").trim();
+    if(!val){ el.textContent="👤"; return; }
+    if(/^https?:\/\//i.test(val)){ el.innerHTML='<img src="'+val+'" style="width:100%;height:100%;object-fit:cover;border-radius:50%">'; }
+    else { el.textContent=val; }
+  }
+  if(callFire){
+    callFire.onclick=function(){
+      var av=$("cs-call-avatar"), num=($("cs-call-num").value||"").trim(), nm=($("cs-call-name").value||"").trim();
+      setAvatar($("call-avatar"), av.value);
+      $("call-name").textContent = nm || "Unknown caller";
+      $("call-num").textContent = num || "+86 000 0000 0000";
+      $("call-status").textContent="Incoming call…";
+      $("callui").classList.add("active");
+      csToast("已拨入来电 · "+(nm||num||"未知")); csLogSys("模拟来电 · "+(nm||"未知")+" "+num);
+    };
+  }
+  // 虚拟通知
+  var nfFire=$("cs-nf-fire");
+  if(nfFire){
+    nfFire.onclick=function(){
+      var ic=($("cs-nf-ic").value||"").trim()||"🔔";
+      var t=($("cs-nf-title").value||"").trim()||"Notification";
+      var x=($("cs-nf-text").value||"").trim()||" ";
+      $("pn-ic").textContent=ic; $("pn-title").textContent=t; $("pn-text").textContent=x;
+      var el=$("pushnotif"); el.classList.add("show");
+      clearTimeout(pnTimer); pnTimer=setTimeout(function(){ el.classList.remove("show") },3200);
+      csToast("已推送通知 · "+t); csLogSys("推送通知 · "+t);
+    };
+  }
+  // 电量
+  var battSet=$("cs-batt-set");
+  function applyBatt(pct){
+    var p=Math.max(0, Math.min(100, pct));
+    var pctEl=$("sb-batt-pct"), fill=$("sb-batt-fill"), ico=$("sb-batt-ico");
+    if(pctEl) pctEl.textContent=p+"%";
+    if(fill) fill.style.width=p+"%";
+    if(ico) ico.classList.toggle("low", p<=15);
+    var st=$("cs-batt-state"); if(st) st.textContent = "当前电量 "+p+"%。电量 ≤ 15% 时会弹出低电量提示。";
+    if(p<=15) showLowBatt(p);
+  }
+  var lowBattShown=false;
+  function showLowBatt(p){
+    $("lb-text").textContent="当前电量 "+(p===undefined?15:p)+"%，低于 15%，请尽快充电。";
+    $("lowbatt").classList.add("active"); lowBattShown=true;
+  }
+  if($("lb-ok")) $("lb-ok").onclick=function(){ $("lowbatt").classList.remove("active"); };
+  if(battSet){
+    battSet.onclick=function(){
+      var raw=($("cs-batt").value||"").trim();
+      if(raw===""||isNaN(parseInt(raw,10))){ csToast("请输入 0–100 的电量","err"); return; }
+      var p=parseInt(raw,10);
+      applyBatt(p); csToast("电量已设置为 "+Math.max(0,Math.min(100,p))+"%"); csLogSys("设置电量 · "+Math.max(0,Math.min(100,p))+"%");
+    };
+  }
+  // 初始化电量显示
+  applyBatt(100);
+
+  applyWlan();
+
+  /* ===== Emulator Console ===== */
+  // 控制台分页切换
+  (function initCsTabs(){
+    var tabs=document.querySelectorAll("#console .cs-tab");
+    var panels=document.querySelectorAll("#console .cs-panel");
+    tabs.forEach(function(t){
+      t.onclick=function(){
+        var target=t.getAttribute("data-cstab");
+        tabs.forEach(function(x){ x.classList.toggle("active", x===t); });
+        panels.forEach(function(p){
+          p.classList.toggle("active", p.getAttribute("data-cspanel")===target);
+        });
+      };
+    });
+  })();
+  function csLog(msg){
+    var el=$("cs-log"); if(!el) return;
+    var line=document.createElement("div");
+    line.textContent="› "+msg; el.appendChild(line);
+    el.scrollTop=el.scrollHeight;
+  }
+  function teamInject(convIdx, sender, content, timeLabel){
+    var c=teamData[convIdx]; if(!c) return false;
+    if(c.type==="grp"){
+      c.chat.push(["m", sender || "成员", content]);
+    } else {
+      c.chat.push(["m", c.name, content]);
+    }
+    c.prev = (c.type==="grp" ? sender+": " : "") + content;
+    c.time = timeLabel || "Now";
+    c.badge = (c.badge||0) + 1;
+    /* live refresh if conversation open */
+    if(teamChatIdx===convIdx && $("page-team").classList.contains("active")) renderTeamChat(convIdx);
+    else if(teamTab==="chats" && $("page-team").classList.contains("active")) renderTeam("chats");
+    return true;
+  }
+  window.TeamInject = teamInject;
+
+  var csConv=$("cs-conv"), csMember=$("cs-member"), csMsg=$("cs-msg"), csTime=$("cs-time");
+  var sendBtn=$("cs-send");
+  if(sendBtn){
+    sendBtn.onclick=function(){
+      var content=(csMsg.value||"").trim();
+      if(!content){ csLog("消息内容为空"); csToast("消息内容为空","err"); return; }
+      var idx=parseInt(csConv.value,10)||0;
+      var sender=(csMember.value||"").trim();
+      var t=(csTime.value||"").trim()||"Now";
+      if(teamInject(idx, sender, content, t)){
+        csLog("Team 注入 → "+(csConv.selectedOptions[0]?csConv.selectedOptions[0].text:idx)+"："+content);
+        csMsg.value="";
+      }
+    };
+  }
+  /* toggle sender field by conversation type */
+  if(csConv){
+    var syncMember=function(){
+      var grp = csConv.value==="0";
+      csMember.disabled=!grp;
+      csMember.style.opacity=grp?"1":"0.4";
+      if(!grp) csMember.value = csConv.value==="1" ? "Ms Li tch" : "Frd Wyx";
+      else csMember.value="Wyx";
+    };
+    csConv.onchange=syncMember; syncMember();
+  }
+
+  /* ===== 短信控制台 ===== */
+  function smsLog(msg){
+    var el=$("cs-sms-log"); if(!el) return;
+    var line=document.createElement("div");
+    line.textContent="› "+msg; el.appendChild(line);
+    el.scrollTop=el.scrollHeight;
+  }
+  function smsInject(idx, content, timeLabel){
+    var list = (typeof window!=="undefined" && window.SmsData) ? window.SmsData : null;
+    if(!list){ return false; }
+    var c=list[idx]; if(!c) return false;
+    c.chat.push(["m", content]);
+    c.prev=content; c.time=timeLabel || "Now";
+    c.badge=(c.badge||0)+1;
+    if(typeof window.SmsChatIdx==="function" && window.SmsChatIdx()===idx && $("page-sms").classList.contains("active")){
+      renderChat(idx);
+      if(typeof window.ScrollSmsChat==="function") window.ScrollSmsChat();
+    } else if($("page-sms").classList.contains("active")){
+      renderSmsList();
+    }
+    return true;
+  }
+  var csSmsConv=$("cs-sms-conv");
+  function fillSmsConv(){
+    if(!csSmsConv) return;
+    var list = window.SmsData || [];
+    csSmsConv.innerHTML="";
+    list.forEach(function(s,i){
+      var o=document.createElement("option");
+      o.value=String(i); o.textContent=s.name;
+      csSmsConv.appendChild(o);
+    });
+  }
+  fillSmsConv();
+  var csSmsSend=$("cs-sms-send");
+  if(csSmsSend){
+    csSmsSend.onclick=function(){
+      var content=(($("cs-sms-msg")||{}).value||"").trim();
+      if(!content){ csToast("消息内容为空","err"); return; }
+      if(!simInserted){ csToast("未插入 SIM 卡，发送失败","err"); smsLog("短信注入失败：未插入 SIM 卡"); return; }
+      var idx=parseInt((csSmsConv||{}).value,10)||0;
+      var t=(($("cs-sms-time")||{}).value||"").trim()||"Now";
+      if(smsInject(idx, content, t)){
+        var nm=(csSmsConv.selectedOptions[0]?csSmsConv.selectedOptions[0].text:String(idx));
+        smsLog("短信注入 → "+nm+"："+content);
+        csToast("短信已注入 · "+nm);
+        $("cs-sms-msg").value="";
+      }
+    };
+  }
+
+  /* system time override */
+  var csHh=$("cs-hh"), csMm=$("cs-mm"), csSs=$("cs-ss"), csTimeState=$("cs-time-state");
+  function clearTimeInputs(){ if(csHh) csHh.value=""; if(csMm) csMm.value=""; if(csSs) csSs.value=""; }
+  var setTimeBtn=$("cs-set-time");
+  if(setTimeBtn){
+    setTimeBtn.onclick=function(){
+      var rawH=(csHh.value||"").trim(), rawM=(csMm.value||"").trim(), rawS=(csSs.value||"").trim();
+      if(rawH===""&&rawM===""&&rawS===""){ csToast("请输入时、分、秒","err"); return; }
+      var h=parseInt(rawH||"0",10), m=parseInt(rawM||"0",10), sec=parseInt(rawS||"0",10);
+      if(isNaN(h)||h<0||h>23||isNaN(m)||m<0||m>59||isNaN(sec)||sec<0||sec>59){ csToast("时间无效（时0-23 分秒0-59）","err"); return; }
+      var d0=new Date();
+      var base = timeOverride ? new Date(timeOverride) : d0;
+      base.setHours(h,m,sec,0);
+      timeOverride = base; timeOverride._t = Date.now();
+      tick();
+      var label=pad(h)+":"+pad(m)+":"+pad(sec);
+      csTimeState.textContent="已覆盖 → "+label+"（真实时间已冻结）";
+      csLog("系统时间已设置为 "+label); csToast("系统时间已设置");
+    };
+  }
+  var resetTimeBtn=$("cs-reset-time");
+  if(resetTimeBtn){
+    resetTimeBtn.onclick=function(){
+      timeOverride=null; tick();
+      clearTimeInputs();
+      csTimeState.textContent="当前跟随真实时间。";
+      csLog("系统时间已重置为真实时间"); csToast("系统时间已重置为真实时间");
+    };
+  }
+
+  /* prompt pad (volatile, cleared on pad refresh) */
+  var csPad=$("cs-pad");
+  if(csPad){
+    var padRefresh=$("cs-pad-refresh");
+    if(padRefresh){
+      padRefresh.onclick=function(){
+        csPad.value="";
+        csLog("提示词便签已刷新（清空）"); csToast("提示词便签已清空");
+      };
+    }
+  }
+
+  csLog("操作提示：首次打开需要进入浏览器，点击地址框调出输入法后方可正常使用，这是因为bug，暂时无法修复，敬请谅解，谢谢！如果想修改分辨率，只需要修改网页的字体大小即可，最佳80-85%");
+
+})();
+</script>
+
+<script>
+// ===== 中文输入法（全拼候选） + 中英双语 + 杂项自定义词库 + 通用设置 =====
+(function () {
+  'use strict';
+
+  // ---------- 内置常用单字库：完整拼音 -> 单字（同音多字并列） ----------
+  window.BUILTIN_DICT = Object.assign({}, window.BUILTIN_DICT, {
+    ni:['你','泥'], wo:['我'], ta:['他','她','它'], hao:['好','号'], ma:['吗','妈','马'],
+    de:['的','得','地'], le:['了'], shi:['是','时','事','十'], bu:['不'], zai:['在','再'],
+    ren:['人'], men:['们'], lai:['来'], qu:['去','区'], kan:['看'], shuo:['说'],
+    jia:['家','加'], xiao:['小','笑'], da:['大','打'], zhong:['中','种','重'],
+    guo:['国','过','果'], shang:['上','商'], xia:['下','夏'], tian:['天','田'],
+    ri:['日'], yue:['月','约'], nian:['年'], jin:['今','进','近'], ming:['明','名'],
+    zuo:['做','作','坐'], you:['有','又','右'], mei:['没','每','美'], zhe:['这','着'],
+    na:['那','拿'], jiu:['就','九'], du:['都','读'], he:['和','河','喝'],
+    ye:['也','页','夜'], ba:['把','八','爸'], hai:['还','海','孩'], zui:['最','嘴'],
+    xin:['新','心','信'], dao:['到','道','倒'], chu:['出','处'], hui:['会','回','汇'],
+    neng:['能'], xiang:['想','象','向'], yang:['样','羊'], ke:['可','克','课'],
+    yi:['一','以','已','意'], er:['二','儿'], san:['三'], si:['四','是'], wu:['五','无','物'],
+    liu:['六'], qi:['七','起','气'], bai:['百','白'], qian:['千','前','钱'],
+    wan:['万','晚','玩'], ling:['零'], dian:['点','电','店'], fen:['分'],
+    bian:['变','边'], duan:['短','段'], chang:['长','常','场'], gao:['高','告'],
+    di:['第','地','低'], dui:['对','队'], xue:['学','雪'], wen:['问','文','闻'],
+    tong:['同','通'], xian:['先','现','线'], hou:['后','厚'], li:['里','力','立'],
+    zhi:['只','之','知','直'], shen:['什','深','身'], zen:['怎'], me:['么'],
+    yin:['因','音','银'], suo:['所'], ru:['如','入'], dan:['但','单'],
+    huo:['或','货'], jing:['经','精','京'], gang:['刚','钢'], zao:['早','造'],
+    xi:['西','洗','喜'], wan2:['晚'], shang2:['上'], zhongwu:['午'],
+    shou:['手','首','收'], ji:['机','几','己','记'], wang:['网','往','忘'],
+    lu:['路','录'], wen2:['文'], jian:['件','见','建','间'], zai2:['载'],
+    an:['安','暗'], she:['设','社'], xu:['需','许'], yong:['用','勇'],
+    hu:['户','护','湖'], ping:['平','评','瓶'], tai:['台','太','态'],
+    zhao:['照','找','召'], pian:['片','偏'], ge:['个','各','歌'], bu2:['部','步'],
+    cai:['才','财','菜'], zhen:['真','针'], jia2:['加'], you2:['有'],
+    lu2:['绿','律'], nan:['南','男','难'], bei:['北','背','杯'], jing2:['京'],
+    zhou:['州','周','洲'], tian2:['天'], cheng:['成','城','程'], gong:['工','公','共'],
+    zuo2:['作'], xi2:['息','习'], wei:['位','为','味','未'], xing:['星','行','姓'],
+    dianliang:['量'], chi:['池','吃','尺'], luo:['络','落'], xiang2:['相'],
+    ce:['册','侧'], xiangce:['像'], zhaopian:['片'], yin2:['音'], yue2:['乐'],
+    dian3:['电'], ying:['影','应','英'], you3:['游','友','有'], qi2:['气'],
+    xinwen:['闻'], xiao2:['说','小'], wode:['我'], nuli:['努','力'], jiayou:['油']
+  });
+  // ---------- 扩展常用字库（字表批量并入，完整拼音 -> 单字） ----------
+  window.BUILTIN_DICT = Object.assign({}, window.BUILTIN_DICT, {
+    a:["一","啊","阿"],
+    ai:["爱","矮","碍"],
+    an:["安","暗","按","案","岸"],
+    ang:["昂"],
+    ao:["凹","熬","袄","傲","奥","澳"],
+    ba:["八","巴","吧","把","爸","罢","霸","坝"],
+    bai:["白","百","柏","摆","败","拜"],
+    ban:["班","般","板","版","办","半","伴","扮","瓣"],
+    bang:["邦","帮","绑","棒","傍"],
+    bao:["包","胞","宝","饱","保","报","抱","暴","爆","薄"],
+    bei:["杯","悲","北","贝","备","倍","被","辈"],
+    ben:["奔","本","笨"],
+    beng:["崩"],
+    bi:["逼","鼻","比","笔","币","必","毕","闭","壁","避","臂"],
+    bian:["编","鞭","边","扁","便","变","遍","辩","辨","辫"],
+    biao:["标","表"],
+    bie:["别"],
+    bin:["宾","滨"],
+    bing:["冰","兵","丙","柄","饼","并","病"],
+    bo:["拨","波","剥","脖","驳","博","搏","膊","薄"],
+    bu:["补","捕","不","布","步","部"],
+    ca:["擦"],
+    cai:["猜","才","材","财","裁","采","彩","菜","蔡"],
+    can:["参","餐","残","蚕","惨","惭","灿"],
+    cang:["仓","苍","藏"],
+    cao:["操","草"],
+    ce:["册","侧","测","策"],
+    ceng:["层","曾"],
+    cha:["叉","插","查","察","差"],
+    chai:["拆","柴"],
+    chan:["搀","掺","蝉","馋","缠","产","铲","颤"],
+    chang:["昌","猖","场","尝","常","长","偿","肠","厂","敞","畅","唱","倡"],
+    chao:["超","抄","钞","朝","潮","吵","炒"],
+    che:["车","扯","撤","彻"],
+    chen:["尘","臣","沉","辰","陈","晨","衬"],
+    cheng:["称","撑","成","诚","城","乘","程","惩","呈","承","盛"],
+    chi:["吃","池","迟","持","匙","尺","齿","耻","斥","赤","翅"],
+    chong:["充","冲","虫","崇","宠","重"],
+    chou:["抽","仇","绸","愁","筹","酬","丑","臭"],
+    chu:["初","出","厨","锄","橱","储","楚","处","触"],
+    chuan:["川","穿","传","船","串","喘"],
+    chuang:["窗","床","闯","创"],
+    chui:["吹","垂","锤"],
+    chun:["春","纯","唇","淳","醇","蠢"],
+    chuo:["戳"],
+    ci:["词","瓷","慈","辞","磁","此","次","刺"],
+    cong:["匆","聪","从","丛"],
+    cou:["凑"],
+    cu:["粗","促","醋","簇"],
+    cuan:["窜"],
+    cui:["催","摧","崔","脆","翠"],
+    cun:["村","存","寸"],
+    cuo:["搓","措","挫","错"],
+    da:["达","答","打","大"],
+    dai:["呆","代","带","贷","待","袋","戴"],
+    dan:["丹","单","担","耽","胆","旦","但","弹","淡","蛋","氮"],
+    dang:["当","挡","党","荡","档"],
+    dao:["刀","导","岛","倒","蹈","到","稻","盗","道"],
+    de:["得","德","的"],
+    deng:["灯","登","等","邓","凳"],
+    di:["低","堤","提","滴","迪","敌","笛","底","抵","地","弟","帝","递","第"],
+    dian:["颠","典","点","电","店","垫","淀","殿"],
+    diao:["碉","叼","雕","吊","钓","调","掉"],
+    die:["爹","跌","叠","蝶"],
+    ding:["丁","叮","盯","钉","顶","鼎","订","定"],
+    diu:["丢"],
+    dong:["东","冬","董","懂","动","冻","洞"],
+    dou:["兜","斗","抖","陡","豆","逗"],
+    du:["都","毒","读","独","堵","赌","杜","肚","度","渡"],
+    duan:["端","短","段","断","锻"],
+    dui:["堆","队","对"],
+    dun:["吨","蹲","盾","顿","钝"],
+    duo:["多","夺","朵","躲","堕"],
+    e:["蛾","鹅","额","恶","饿"],
+    en:["恩"],
+    er:["儿","而","耳","二"],
+    fa:["发","伐","罚","阀","筏","法"],
+    fan:["帆","番","翻","凡","烦","繁","反","返","范","贩","犯","饭","泛"],
+    fang:["坊","芳","方","防","妨","房","仿","访","纺","放"],
+    fei:["飞","非","肥","匪","废","沸","肺","费"],
+    fen:["分","纷","坟","粉","份","奋","愤","粪"],
+    feng:["丰","风","封","疯","蜂","峰","锋","逢","冯","缝","凤","奉"],
+    fo:["佛"],
+    fou:["否"],
+    fu:["夫","肤","孵","扶","服","浮","符","幅","福","抚","府","斧","俯","辅","腐","父","付","妇","负","附","副","富","赋","复","腹","覆"],
+    gai:["该","改","盖","概"],
+    gan:["干","甘","杆","肝","赶","敢","感"],
+    gang:["刚","钢","缸","岗","港","杠"],
+    gao:["高","搞","稿","告","膏","糕"],
+    ge:["戈","哥","歌","鸽","搁","割","革","格","阁","隔","葛","各","个"],
+    gei:["给"],
+    gen:["根","跟"],
+    geng:["更","耕"],
+    gong:["工","弓","公","功","攻","供","宫","恭","巩","贡","共"],
+    gou:["勾","沟","钩","狗","构","购","够"],
+    gu:["估","姑","孤","辜","古","股","骨","谷","鼓","固","故","顾","雇"],
+    gua:["瓜","刮","挂"],
+    guai:["乖","拐","怪"],
+    guan:["关","官","观","管","贯","惯","灌","罐"],
+    guang:["光","广","逛"],
+    gui:["规","归","龟","轨","鬼","贵","桂","柜","跪"],
+    gun:["滚","棍"],
+    guo:["锅","国","果","裹","过","郭"],
+    ha:["哈"],
+    hai:["孩","海","害"],
+    han:["含","寒","韩","罕","喊","汉","汗","旱"],
+    hang:["行","航"],
+    hao:["毫","豪","好","号","耗","浩"],
+    he:["呵","喝","禾","合","何","和","河","核","荷","盒","贺","赫","鹤"],
+    hei:["黑","嘿"],
+    hen:["痕","很","狠","恨"],
+    heng:["哼","恒","横","衡"],
+    hong:["轰","哄","烘","虹","红","洪","宏","弘"],
+    hou:["猴","吼","后","厚","候"],
+    hu:["乎","呼","忽","狐","胡","壶","湖","糊","虎","互","户","护"],
+    hua:["花","华","哗","滑","画","划","化","话"],
+    huai:["怀","淮","坏"],
+    huan:["欢","还","环","缓","幻","换","患"],
+    huang:["荒","慌","皇","黄","煌","晃","恍","谎"],
+    hui:["灰","挥","辉","回","悔","汇","会","绘","惠","慧","毁"],
+    hun:["昏","荤","混","浑","魂"],
+    huo:["豁","活","火","伙","或","货","获","祸","惑"],
+    ji:["击","饥","圾","机","鸡","积","基","激","及","吉","即","急","疾","集","籍","几","己","挤","脊","计","记","纪","技","际","季","既","忌","继","寄","寂","祭","剂","济"],
+    jia:["夹","佳","家","加","嘉","甲","驾","架","假","嫁","价"],
+    jian:["尖","坚","间","煎","兼","肩","艰","监","减","剪","检","简","碱","见","件","建","剑","荐","贱","健","舰","渐","践","鉴","箭"],
+    jiang:["江","将","浆","僵","疆","讲","奖","桨","匠","降","酱"],
+    jiao:["交","郊","浇","骄","胶","焦","蕉","角","脚","搅","缴","叫","轿","较","教"],
+    jie:["阶","皆","接","揭","街","节","杰","结","截","竭","姐","解","介","届","界","借","戒"],
+    jin:["今","斤","金","津","筋","仅","紧","锦","尽","近","进","晋","浸","禁","劲"],
+    jing:["京","经","惊","精","井","警","净","径","竟","竞","敬","境","镜"],
+    jiu:["纠","究","九","久","酒","旧","救","就","舅"],
+    ju:["居","拘","局","菊","橘","举","矩","句","拒","具","距","剧","据","锯","聚"],
+    juan:["卷","倦"],
+    jue:["决","绝","觉","掘","角"],
+    jun:["军","均","菌","君","俊","峻","骏"],
+    kai:["开","凯","慨"],
+    kan:["刊","堪","坎","砍","看"],
+    kang:["康","抗","扛","炕"],
+    kao:["考","烤","靠"],
+    ke:["科","棵","颗","壳","咳","可","渴","克","刻","客","课"],
+    ken:["肯","啃"],
+    keng:["坑"],
+    kong:["空","孔","恐","控"],
+    kou:["口","扣"],
+    ku:["枯","哭","苦","库","裤","酷"],
+    kua:["夸","跨"],
+    kuai:["块","快","筷"],
+    kuan:["宽","款"],
+    kuang:["狂","况","矿","框"],
+    kui:["亏","葵","魁","愧"],
+    kun:["昆","困"],
+    kuo:["扩","括","阔"],
+    la:["拉","啦","蜡","辣"],
+    lai:["来","赖"],
+    lan:["兰","拦","栏","蓝","篮","览","懒","烂","滥"],
+    lang:["郎","狼","朗","浪"],
+    lao:["捞","劳","牢","老","姥","涝"],
+    le:["乐","了"],
+    lei:["雷","累","泪","类"],
+    leng:["冷","愣"],
+    li:["梨","犁","黎","礼","李","里","理","力","立","利","励","历","厉","例","隶","粒","栗"],
+    lia:["俩"],
+    lian:["连","莲","联","廉","怜","帘","练","炼","恋","链"],
+    liang:["良","凉","梁","粮","两","亮","量","辆"],
+    liao:["聊","辽","疗","料","撩","廖"],
+    lie:["列","劣","烈","猎","裂"],
+    lin:["邻","林","临","淋","磷","鳞","凛","吝","拎"],
+    ling:["伶","灵","玲","铃","凌","陵","零","龄","领","令"],
+    liu:["溜","刘","流","留","柳","六"],
+    long:["龙","聋","笼","隆","拢","垄"],
+    lou:["楼","漏"],
+    lu:["露","卢","芦","炉","鲁","陆","录","鹿","路"],
+    luan:["乱"],
+    lun:["轮","论"],
+    luo:["罗","螺","裸","洛","络","落"],
+    lv:["吕","律","虑","滤","驴","铝","侣","旅","屡","履","率","绿","氯"],
+    lve:["略"],
+    ma:["妈","麻","马","码","蚂","骂","吗","嘛"],
+    mai:["埋","买","麦","卖","脉"],
+    man:["蛮","满","漫","慢"],
+    mang:["忙","盲","氓","茫","芒"],
+    mao:["虎","猫","毛","矛","茅","冒","贸","帽","貌"],
+    me:["么"],
+    mei:["没","枚","玫","眉","梅","媒","煤","霉","每","美","妹","魅"],
+    men:["门","闷","们"],
+    meng:["萌","盟","蒙","猛","梦","孟"],
+    mi:["觅","秘","密","蜜"],
+    mian:["棉","眠","绵","免","面"],
+    miao:["苗","描","瞄","秒","妙","庙"],
+    mie:["灭","蔑"],
+    min:["民","敏"],
+    ming:["名","明","鸣","命"],
+    mo:["摸","模","膜","磨","魔","抹","末","莫","墨","默"],
+    mou:["谋","某"],
+    mu:["母","木","目","牧","墓","幕","慕","暮","穆"],
+    na:["拿","哪","那","纳","娜"],
+    nai:["乃","奶","耐","奈"],
+    nan:["南","难","喃","男"],
+    nang:["囊"],
+    nao:["恼","脑","闹"],
+    ne:["呢"],
+    nei:["内"],
+    nen:["嫩"],
+    neng:["能"],
+    ni:["尼","泥","拟","你","逆"],
+    nian:["年","念"],
+    niang:["娘","酿"],
+    niao:["鸟","尿"],
+    nie:["捏"],
+    nin:["您"],
+    ning:["宁","凝","拧"],
+    niu:["牛","扭","纽"],
+    nong:["农","浓","弄"],
+    nu:["奴","努","怒"],
+    nuan:["暖"],
+    nuo:["挪","诺"],
+    nv:["女"],
+    ou:["区","偶","呕"],
+    pa:["趴","爬","怕"],
+    pai:["拍","排","牌","派"],
+    pan:["攀","盘","判","叛","盼"],
+    pang:["庞","旁"],
+    pao:["抛","刨","袍","跑","泡","炮"],
+    pei:["赔","陪","配","佩"],
+    pen:["喷","盆"],
+    peng:["朋","棚","蓬","膨","彭","鹏","捧","碰"],
+    pi:["批","披","劈","皮","疲","脾","匹","屁","譬"],
+    pian:["篇","偏","片","骗"],
+    piao:["漂","飘","票"],
+    pin:["拼","贫","品","聘"],
+    ping:["乒","平","评","凭","屏","瓶"],
+    po:["坡","泼","婆","迫","破","魄"],
+    pou:["剖"],
+    pu:["扑","铺","仆","朴","葡","浦","普","谱","瀑","曝"],
+    qi:["期","欺","漆","齐","其","棋","奇","歧","骑","旗","企","启","起","器","气","弃","汽"],
+    qia:["恰"],
+    qian:["千","迁","牵","铅","谦","签","前","钱","潜","浅","遣","欠","歉"],
+    qiang:["枪","墙","强","抢"],
+    qiao:["悄","桥","瞧","巧","俏","窍","翘","撬"],
+    qie:["切","茄","且","怯","窃"],
+    qin:["侵","亲","秦","琴","勤"],
+    qing:["青","轻","氢","倾","清","情","晴","请","庆"],
+    qiong:["穷"],
+    qiu:["丘","秋","求","球"],
+    qu:["趋","区","曲","驱","屈","躯","渠","取","娶","去","趣"],
+    quan:["圈","权","全","泉","拳","犬","劝"],
+    que:["缺","却","确","鹊"],
+    qun:["裙","群"],
+    ran:["然","染"],
+    rang:["嚷","让"],
+    rao:["饶","扰","绕"],
+    re:["惹","热"],
+    ren:["人","仁","忍","认","任","韧"],
+    reng:["扔","仍"],
+    ri:["日"],
+    rong:["荣","绒","容","溶","融","冗"],
+    rou:["柔","揉","肉"],
+    ru:["如","乳","辱","入","褥"],
+    ruan:["软"],
+    rui:["蕊","锐","瑞"],
+    run:["润"],
+    ruo:["若","弱"],
+    sa:["撒","洒"],
+    sai:["塞","赛"],
+    san:["三","伞","散"],
+    sang:["桑","嗓","丧"],
+    sao:["扫","骚","嫂"],
+    se:["色"],
+    sen:["森"],
+    sha:["杀","沙","纱","傻","啥","厦"],
+    shai:["筛","晒"],
+    shan:["山","杉","删","闪","擅","善"],
+    shang:["伤","商","赏","上"],
+    shao:["尚","晌","赏","上","梢","烧","稍","少","邵","绍","哨"],
+    she:["奢","赊","舌","蛇","舍","设","社","射","涉","摄"],
+    shen:["申","伸","身","深","神","沈","审","婶","甚","肾","慎","渗"],
+    sheng:["升","生","声","牲","绳","省","圣","盛","胜","剩"],
+    shi:["师","诗","施","狮","湿","十","石","时","识","实","拾","食","蚀","史","矢","使","始","驶","示","士","世","市","事","侍","饰","试","视","室","是","适","逝","释"],
+    shou:["收","手","守","首","寿","受","授","售","瘦"],
+    shu:["书","叔","殊","梳","舒","输","熟","暑","属","鼠","薯","术","束","述","树","竖","数"],
+    shua:["刷","耍"],
+    shuai:["衰","摔","甩","帅"],
+    shuang:["双"],
+    shui:["谁","水","睡"],
+    shun:["顺","瞬"],
+    shuo:["说","硕"],
+    si:["数","司","私","思","斯","撕","死","四","寺","似","饲"],
+    song:["松","宋","送","诵","颂"],
+    sou:["搜"],
+    su:["苏","俗","素","速","塑"],
+    suan:["溯","酸","蒜","算"],
+    sui:["随","岁","碎","穗"],
+    sun:["孙","损","笋"],
+    suo:["缩","锁","所","索"],
+    ta:["他","它","她","塌","塔","踏"],
+    tai:["台","抬","太","态","汰","泰"],
+    tan:["贪","摊","滩","坛","谈","痰","坦","叹","炭","探","碳"],
+    tang:["汤","唐","堂","塘","糖","躺","趟"],
+    tao:["涛","掏","滔","逃","桃","淘","讨","套"],
+    te:["特"],
+    teng:["疼","腾","藤"],
+    ti:["梯","踢","提","题","蹄","体","替"],
+    tian:["天","田","甜","填"],
+    tiao:["挑","条","跳"],
+    tie:["贴","铁"],
+    ting:["厅","听","庭","停","亭","挺","艇"],
+    tong:["通","同","桐","铜","童","桶","统","痛"],
+    tou:["偷","头","投","透"],
+    tu:["凸","秃","突","图","土","兔"],
+    tuan:["团"],
+    tui:["推","退","腿"],
+    tun:["吞"],
+    tuo:["托","拖","脱","驼","妥","椭"],
+    wa:["挖","洼","蛙","娃","瓦","袜"],
+    wai:["歪","外"],
+    wan:["弯","湾","丸","完","玩","顽","挽","晚","万"],
+    wang:["汪","亡","王","网","往","妄","忘","望"],
+    wei:["危","微","韦","违","围","唯","维","伟","伪","尾","纬","委","卫","未","位","畏","胃","喂","魏","谓","慰"],
+    wen:["温","文","纹","闻","蚊","稳","问"],
+    weng:["翁"],
+    wo:["窝","我","握"],
+    wu:["乌","污","巫","呜","屋","无","吴","五","午","伍","武","侮","舞","务","物","误","悟","雾"],
+    xi:["夕","西","吸","希","析","息","悉","惜","稀","溪","熙","熄","习","席","袭","喜","戏","系","细"],
+    xia:["虾","瞎","峡","狭","霞","辖","下","夏"],
+    xian:["仙","先","纤","鲜","闲","弦","贤","嫌","显","险","县","现","限","线","宪","陷","献","腺"],
+    xiang:["乡","相","香","箱","详","祥","享","想","响","巷","项","象","橡"],
+    xiao:["削","消","萧","硝","销","潇","小","晓","孝","效","笑","校"],
+    xie:["些","歇","蝎","协","挟","斜","谐","写","泄","泻","卸","屑","谢"],
+    xin:["薪","心","辛","欣","新","信","衅"],
+    xing:["星","腥","刑","行","形","型","醒","幸","性","姓"],
+    xiong:["兄","凶","胸","雄","熊"],
+    xiu:["休","修","朽","秀","绣","袖","锈","嗅"],
+    xu:["吁","须","虚","需","徐","许","序","叙","续","蓄"],
+    xuan:["宣","悬","旋","选"],
+    xue:["靴","薛","学","雪","血"],
+    xun:["勋","熏","循","训","讯","迅","汛","巡","驯","寻"],
+    ya:["丫","压","呀","鸦","鸭","牙","芽","崖","哑","雅","亚","咽"],
+    yan:["烟","焉","淹","盐","严","颜","阎","延","言","岩","炎","沿","眼","演","厌","艳","宴","验","焰","雁"],
+    yang:["央","秧","扬","羊","阳","杨","洋","仰","养","氧","痒","样","腰"],
+    yao:["夭","吆","妖","邀","姚","窑","谣","摇","遥","咬","药","要","耀","钥"],
+    ye:["爷","也","冶","野","业","叶","页","曳","夜","液"],
+    yi:["一","伊","衣","医","依","仪","宜","姨","遗","疑","乙","已","以","忆","艺","议","异","役","抑","译","易","益","谊","逸","意","毅","翼"],
+    yin:["因","阴","音","殷","吟","银","引","饮","隐","印"],
+    ying:["应","英","婴","鹰","迎","盈","营","蝇","赢","影","映","硬"],
+    yong:["庸","永","勇","涌","用"],
+    you:["优","忧","幽","悠","尤","由","犹","油","游","友","有","又","右","幼","诱"],
+    yu:["于","予","余","鱼","愉","渔","娱","雨","与","屿","宇","羽","玉","育","域","欲","御","裕","遇","愈","誉","豫"],
+    yuan:["冤","渊","元","园","原","圆","源","缘","远","怨","院","愿"],
+    yue:["约","月","阅","悦","跃","越"],
+    yun:["云","匀","允","运","蕴","韵","孕"],
+    za:["杂","砸"],
+    zai:["灾","栽","宰","载"],
+    zan:["咱","暂","赞"],
+    zang:["脏","葬"],
+    zao:["遭","糟","早","澡","灶","造","噪","燥","躁"],
+    ze:["则","择","泽"],
+    zei:["贼"],
+    zen:["怎"],
+    zeng:["增","赠"],
+    zha:["扎","渣","札","轧","闸","眨","乍","炸","榨"],
+    zhai:["摘","窄","寨"],
+    zhan:["沾","瞻","斩","展","占","战","站"],
+    zhang:["张","章","彰","漳","蟑","丈","仗","帐","胀","账","障"],
+    zhao:["招","朝","着","找","召","赵","照","罩"],
+    zhe:["遮","折","哲","者","这"],
+    zhen:["针","侦","珍","真","诊","枕","阵","振","镇"],
+    zheng:["争","征","挣","睁","蒸","整","正","证","郑","政","症"],
+    zhi:["之","支","汁","芝","枝","知","织","脂","蜘","执","直","值","职","植","殖","止","只","旨","纸","指","趾","至","志","制","智","质","治","致","置"],
+    zhong:["中","忠","终","钟","肿","种","众","重"],
+    zhou:["州","舟","周","洲","粥","骤"],
+    zhu:["猪","蛛","竹","烛","逐","主","煮","嘱","住","注","驻","柱","祝","助","铸","筑"],
+    zhua:["抓"],
+    zhuai:["拽"],
+    zhuan:["专","砖","转","赚"],
+    zhuang:["庄","装","壮","撞","状"],
+    zhui:["追","坠"],
+    zhun:["准"],
+    zhuo:["卓","拙","捉","桌","着","琢"],
+    zi:["资","滋","子","仔","紫","字","自"],
+    zong:["综","棕","总","纵"],
+    zou:["走","奏","揍"],
+    zu:["租","足","族","阻","组","祖"],
+    zuan:["钻","赚"],
+    zui:["嘴","最","罪","醉"],
+    zun:["尊","遵"],
+    zuo:["昨","左","作","坐","座","做"]
+  });
+
+  // 兼容：把词库里多字条目拆成单字候选（自定义词条仍保留整词，见下）
+
+  // ---------- 自定义词库（控制台杂项，词语 <= 5 字） ----------
+  window.customDict = window.customDict || {};
+  window.addCustomWord = function (py, word) {
+    var p = String(py || '').trim().toLowerCase();
+    var w = String(word || '').trim();
+    if (!/^[a-z]+$/.test(p)) return '拼音只能为字母';
+    if (!w) return '请输入词语';
+    if (w.length > 5) return '词语最多 5 个字';
+    window.customDict[p] = window.customDict[p] || [];
+    if (window.customDict[p].indexOf(w) >= 0) return '词语已存在';
+    window.customDict[p].push(w);
+    return '';
+  };
+  window.removeCustomWord = function (py, w) {
+    var l = (window.customDict || {})[py] || [];
+    var i = l.indexOf(w);
+    if (i >= 0) { l.splice(i, 1); if (!l.length) delete window.customDict[py]; }
+  };
+
+  // ---------- 语言 / 输入法状态 ----------
+  window.PhoneLang = 'zh';   // 全系统固定中文
+  window.PhoneIME = window.PhoneIME || 'en';     // en | zh（仅影响虚拟键盘）
+
+  // ---------- 双语文案（仅覆盖设置相关界面，其余保持英文） ----------
+  var I18N = {
+    en: {
+      settings: 'Settings', general: 'General', language: 'Language', languageRow: 'Language & input',
+      inputMethod: 'Input method', personalize: 'Personalization', reset: 'Reset phone',
+      langValue: 'English', imeCurrent: 'English (ABC)', currentIme: 'AOSP keyboard',
+      back: 'Back', onlyEnglish: 'Only English is available for now', blankPage: 'Coming soon',
+      resetTitle: 'Reset phone', resetMsg: 'This will erase all data on the virtual phone and restart.',
+      resetCancel: 'Cancel', resetOk: 'Reset'
+    },
+    zh: {
+      settings: '设置', general: '通用', language: '语言', languageRow: '语言和输入法',
+      inputMethod: '输入法', personalize: '个性化', reset: '恢复出厂设置',
+      langValue: '简体中文', imeCurrent: '中文（全拼）', currentIme: 'AOSP 键盘',
+      back: '返回', onlyEnglish: '目前仅提供英文', blankPage: '空白页面（待开发）',
+      resetTitle: '恢复出厂设置', resetMsg: '将清除虚拟手机上的全部数据并重启。控制台保存的内容不会被删除。',
+      resetCancel: '取消', resetOk: '重置'
+    },
+    appNames: {
+      en: { phone:'Phone', sms:'Messages', clock:'Clock', team:'Team', browser:'Browser', files:'Files', settings:'Settings', debug:'Debug', kuku:'Kuku Component', taobao:'Taobao', map:'Maps', ijia:'Home Cam' },
+      zh: { phone:'电话', sms:'信息', clock:'时钟', team:'团队', browser:'浏览器', files:'文件', settings:'设置', debug:'调试', kuku:'夸夸组件', taobao:'淘一淘', map:'地图', ijia:'爱家监控' }
+    }
+  };
+  window.t = function (k) {
+    var d = I18N[window.PhoneLang] || I18N.en;
+    return d[k] !== undefined ? d[k] : (I18N.en[k] !== undefined ? I18N.en[k] : k);
+  };
+  window.ta = function (id) {
+    var d = I18N.appNames[window.PhoneLang] || I18N.appNames.en;
+    return d[id] !== undefined ? d[id] : id;
+  };
+
+  // ---------- 杂项：词条管理 UI ----------
+  function renderWordList() {
+    var box = document.getElementById('cs-word-list');
+    if (!box) return;
+    var d = window.customDict || {}, keys = Object.keys(d), h = '';
+    if (!keys.length) { box.innerHTML = '<span style="opacity:.6">（暂无自定义词语）</span>'; return; }
+    keys.forEach(function (k) {
+      d[k].forEach(function (w) {
+        h += '<span style="display:inline-block;margin:3px 4px 0 0;padding:2px 8px;border:1px solid #c7c7c7;border-radius:12px;font-size:12px">'
+           + w + '<i data-py="' + k + '" data-w="' + w + '" style="cursor:pointer;margin-left:4px;color:#888">×</i></span>';
+      });
+    });
+    box.innerHTML = h;
+    box.querySelectorAll('i').forEach(function (el) {
+      el.onclick = function () {
+        window.removeCustomWord(el.dataset.py, el.dataset.w);
+        renderWordList();
+        if (window.csToast) window.csToast('Deleted: ' + el.dataset.w, true);
+      };
+    });
+  }
+  function initWordPanel() {
+    var btn = document.getElementById('cs-word-add-btn');
+    if (!btn || btn.dataset.bound) return;
+    btn.dataset.bound = '1';
+    var py = document.getElementById('cs-word-py'), wd = document.getElementById('cs-word-text');
+    btn.onclick = function () {
+      var err = window.addCustomWord(py.value, wd.value);
+      if (err) { if (window.csToast) window.csToast(err, false); return; }
+      renderWordList(); py.value = ''; wd.value = '';
+      if (window.csToast) window.csToast('Added', true);
+      if (window.csLog) window.csLog('Add word: ' + wd.value);
+    };
+    renderWordList();
+  }
+
+  // ---------- 键盘：中文候选（常驻候选条；必须全拼才显示单字候选） ----------
+  function kbEls() { return { box: document.getElementById('keyboard'), rows: document.getElementById('kb-rows'), prev: document.getElementById('kb-preview-text') }; }
+  function ensureLangKey() {
+    var r = kbEls().rows; if (!r || document.getElementById('kb-lang')) return;
+    var last = r.lastElementChild; if (!last) return;
+    var seg = document.createElement('div');
+    seg.style.cssText = 'display:flex;gap:4px;margin:0 4px';
+    seg.innerHTML = '<div class="kb-key wide" id="kb-lang" data-langtoggle="1" style="font-size:12px">' + (window.PhoneIME === 'zh' ? '中' : 'EN') + '</div>';
+    last.insertBefore(seg, last.firstChild);
+    seg.firstChild.onclick = function () {
+      window.PhoneIME = window.PhoneIME === 'zh' ? 'en' : 'zh';
+      seg.firstChild.textContent = window.PhoneIME === 'zh' ? '中' : 'EN';
+      window.CNIME && window.CNIME.reset();
+      if (window.renderKb) window.renderKb();
+    };
+  }
+  function syncLangKey() {
+    var k = document.getElementById('kb-lang');
+    if (k) k.textContent = window.PhoneIME === 'zh' ? '中' : 'EN';
+  }
+  function bar() {
+    var b = document.getElementById('cn-cand-bar');
+    if (b) return b;
+    var el = document.createElement('div');
+    el.id = 'cn-cand-bar';
+    el.style.cssText = 'display:none;align-items:center;gap:2px;min-height:34px;margin:2px 4px 2px;padding:4px 6px;background:#fff;border-radius:6px;box-shadow:inset 0 0 0 1px #dadce0;overflow-x:auto;white-space:nowrap';
+    var prev = document.getElementById('kb-preview');
+    if (prev && prev.parentNode) prev.parentNode.insertBefore(el, prev.nextSibling);
+    return el;
+  }
+
+  // 全局中文输入法控制器：字母只进 composing，不泄漏进输入框
+  window.CNIME = {
+    composing: '',
+    cands: [],
+    active: function () { return window.PhoneIME === 'zh'; },
+    reset: function () { this.composing = ''; this.cands = []; this.render(); },
+    // 字母键：累加拼音
+    key: function (ch) {
+      if (!this.active()) return false;
+      this.composing += String(ch).toLowerCase();
+      this.render();
+      return true;
+    },
+    // 退格：优先删拼音，拼音空了才交给系统删已上屏文字（返回 false）
+    del: function () {
+      if (!this.active() || !this.composing) return false;
+      this.composing = this.composing.slice(0, -1);
+      this.render();
+      return true;
+    },
+    // 空格：有候选则上屏首个拼音字；拼音非空但无匹配则忽略；拼音空则交给系统插空格
+    space: function () {
+      if (!this.active() || !this.composing) return false;
+      if (this.cands.length) this.commit(this.cands[0]);
+      else { this.composing = ''; this.render(); }
+      return true;
+    },
+    isComposing: function () { return this.active() && this.composing.length > 0; },
+    commit: function (w) {
+      if (window.kbdTarget && window.kbdTarget.setValue) {
+        window.kbdTarget.setValue(window.kbdTarget.getValue() + w);
+      }
+      this.composing = ''; this.cands = [];
+      this.render();
+      var p = document.getElementById('kb-preview-text');
+      if (p) p.textContent = window.kbdTarget ? window.kbdTarget.getValue() : '';
+    },
+    render: function () {
+      var b = bar(); if (!b) return;
+      if (!this.active()) { b.style.display = 'none'; b.innerHTML = ''; return; }
+      // 中文模式：候选条常驻（预留长条）
+      if (this.composing) {
+        this.cands = (window.customDict || {})[this.composing] || window.BUILTIN_DICT[this.composing] || [];
+        var head = '<span style="padding:3px 8px;font-size:13px;color:#1a73e8;font-weight:600">' + this.composing + '</span>';
+        var body;
+        if (this.cands.length) {
+          body = this.cands.map(function (w, i) {
+            return '<span data-i="' + i + '" style="padding:3px 12px;font-size:16px;color:#202124;border-right:1px solid #eee">' + w + '</span>';
+          }).join('');
+        } else {
+          body = '<span style="padding:3px 10px;font-size:13px;color:#999">无匹配</span>';
+        }
+        b.innerHTML = head + body;
+        var self = this;
+        b.querySelectorAll('span[data-i]').forEach(function (s) {
+          s.onmousedown = function (e) {
+            e.preventDefault();
+            self.commit(self.cands[+s.dataset.i]);
+          };
+        });
+      } else {
+        this.cands = [];
+        b.innerHTML = '<span style="padding:3px 10px;font-size:13px;color:#bbb">中文（全拼）</span>';
+      }
+      b.style.display = 'flex';
+    }
+  };
+  function syncPreview() {
+    var p = document.getElementById('kb-preview-text'); if (!p) return;
+    var base = window.kbdTarget ? window.kbdTarget.getValue() : '';
+    p.textContent = (window.CNIME && window.CNIME.isComposing()) ? base + window.CNIME.composing : base;
+  }
+  function installKbHooks() {
+    if (!window.renderKb || window.__cnHooked) return;
+    window.__cnHooked = true;
+    var orig = window.renderKb;
+    window.renderKb = function () {
+      orig();
+      ensureLangKey(); syncLangKey();
+      if (window.CNIME) window.CNIME.render();
+      syncPreview();
+    };
+    // 键盘按键后同步候选条与预览（冒泡阶段，在基础 onclick 之后）
+    document.addEventListener('click', function () {
+      if (window.PhoneIME === 'zh') { if (window.CNIME) window.CNIME.render(); syncPreview(); }
+    }, false);
+  }
+
+  // ---------- 设置：语言和输入法页 ----------
+  function langPage() {
+    var b = document.getElementById('set-body');
+    if (!b) return;
+    document.getElementById('set-title').textContent = window.t('languageRow');
+    var L = window.PhoneLang, I = window.PhoneIME;
+    b.innerHTML = ''
+      + '<div class="set-subtitle">' + window.t('language') + '</div>'
+      + '<div class="set-group">'
+      +   '<div class="set-item"><div class="s-txt"><div class="t1">简体中文</div></div><span class="s-val">●</span></div>'
+      + '</div><div class="group-gap"></div>'
+      + '<div class="set-subtitle">' + window.t('inputMethod') + '</div>'
+      + '<div class="set-group">'
+      +   '<div class="set-item" data-ime="en"><div class="s-txt"><div class="t1">English (ABC)</div></div>' + (I === 'en' ? '<span class="s-val">●</span>' : '') + '</div>'
+      +   '<div class="set-item" data-ime="zh"><div class="s-txt"><div class="t1">中文（全拼）</div></div>' + (I === 'zh' ? '<span class="s-val">●</span>' : '') + '</div>'
+      + '</div><div class="group-gap"></div>';
+    b.querySelectorAll('[data-ime]').forEach(function (r) {
+      r.onclick = function () {
+        window.PhoneIME = r.dataset.ime; resetCn(); hideBar(); syncLangKey();
+        if (window.renderKb) window.renderKb();
+        if (window.renderSettings) window.renderSettings('general'); else langPage();
+      };
+    });
+  }
+
+  // ---------- 设置：输入法页（AOSP，切换禁用） ----------
+  function imePage() {
+    var b = document.getElementById('set-body');
+    if (!b) return;
+    document.getElementById('set-title').textContent = window.t('inputMethod');
+    b.innerHTML = ''
+      + '<div class="set-subtitle">' + window.t('inputMethod') + '</div>'
+      + '<div class="set-group">'
+      +   '<div class="set-item"><div class="s-ic">⌨️</div><div class="s-txt"><div class="t1">' + window.t('currentIme') + '</div><div class="t2">' + window.t('imeCurrent') + '</div></div><div class="switch disabled"></div></div>'
+      + '</div><div class="group-gap"></div>'
+      + '<div class="set-subtitle">' + window.t('language') + '</div>'
+      + '<div class="set-group">'
+      +   '<div class="set-item"><div class="s-txt"><div class="t1">简体中文</div></div><span class="s-val">●</span></div>'
+      + '</div><div class="group-gap"></div>';
+  }
+
+  // ---------- 设置：个性化（预留空白页） ----------
+  function personalizePage() {
+    var b = document.getElementById('set-body');
+    if (!b) return;
+    document.getElementById('set-title').textContent = window.t('personalize');
+    b.innerHTML = '<div class="set-subtitle">' + window.t('personalize') + '</div><div class="set-group"><div class="set-item"><div class="s-txt"><div class="t1">' + window.t('blankPage') + '</div></div></div></div><div class="group-gap"></div>';
+  }
+
+  // ---------- 设置：恢复出厂设置（保留控制台数据） ----------
+  function factoryReset() {
+    var ok = false;
+    try { ok = window.confirm(window.t('resetTitle') + '\n' + window.t('resetMsg')); } catch (e) { ok = true; }
+    if (!ok) return;
+    if (window.csLog) window.csLog('Factory reset');
+    try { window.localStorage && window.localStorage.clear(); } catch (e) {}
+    if (window.location && window.location.reload) window.location.reload();
+  }
+
+  // ---------- 设置页接线：通用页入口 + 子页分发 ----------
+  function hookSettings() {
+    if (window.__genHook || typeof window.renderSettings !== 'function') return;
+    window.__genHook = true;
+    var orig = window.renderSettings;
+    window.renderSettings = function (view) {
+      if (view === 'langinput') { langPage(); return; }
+      if (view === 'ime') { imePage(); return; }
+      if (view === 'personalize') { personalizePage(); return; }
+      orig(view);
+    };
+  }
+
+  // ---------- 语言联动：通用页标题与返回链 ----------
+  function hookGeneralTitles() {
+    if (window.__genTitleHook || typeof window.renderSettings !== 'function') return;
+    window.__genTitleHook = true;
+    var orig = window.renderSettings;
+    window.renderSettings = function (view) {
+      orig(view);
+      if (view !== 'general') return;
+      var t = document.getElementById('set-title');
+      if (t) t.textContent = window.t('general');
+      var b = document.getElementById('set-body');
+      if (!b) return;
+      var rows = b.querySelectorAll('.set-item[data-go]');
+      if (rows.length) {
+        var labels = { general: window.t('general'), about: 'About phone', dev: 'Developer options' };
+        rows.forEach(function (r) {
+          var t1 = r.querySelector('.t1');
+          if (t1 && labels[r.dataset.go]) t1.textContent = labels[r.dataset.go];
+        });
+      }
+      var lr = b.querySelector('[data-go="langinput"] .t1');
+      if (lr) lr.textContent = window.t('languageRow');
+    };
+  }
+
+  function boot() { ensureLangKey(); initWordPanel(); installKbHooks(); hookSettings(); hookGeneralTitles(); initPersonalize(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else setTimeout(boot, 0);
+  window.addEventListener('click', function () { try { ensureLangKey(); } catch (e) {} });
+})();
+
+/* ============================================================
+   控制台 · 系统设置：语言切换 + 个性化（壁纸 / 桌面排版 / 自定义应用）
+   ============================================================ */
+(function(){
+  function $(id){ return document.getElementById(id); }
+  function toast(msg, ok){
+    if(window.csToast) window.csToast(msg, ok!==false);
+    else if(window.csLog) window.csLog(msg);
+  }
+
+  /* ---------- 状态（仅内存，刷新即失效） ---------- */
+  window.customApps = window.customApps || [];
+  window.homeLayout = window.homeLayout || { hidden:{}, renamed:{} };
+  window.HomeWallpaper = window.HomeWallpaper || null;
+
+  /* 内置可管理的应用（排除系统必需项） */
+  var MANAGEABLE = [
+    {id:"phone", name:"电话"}, {id:"sms", name:"信息"}, {id:"clock", name:"时钟"},
+    {id:"team", name:"团队"}, {id:"browser", name:"浏览器"}, {id:"files", name:"文件"},
+    {id:"settings", name:"Settings"}, {id:"debug", name:"Debug"},
+    {id:"kuku", name:"夸夸组件"}, {id:"taobao", name:"淘一淘"},
+    {id:"map", name:"地图"}, {id:"ijia", name:"爱家监控"}
+  ];
+
+  /* ---------- 语言 ---------- */
+  function refreshLangUI(){
+    try{
+      if(window.renderDesktop) window.renderDesktop();
+      if(window.renderSettings && $("page-settings") && $("page-settings").classList.contains("active")) window.renderSettings("general");
+    }catch(e){}
+  }
+  function setLang(l){
+    window.PhoneLang = l;
+    try{ if(window.ensureLangKey) window.ensureLangKey(); }catch(e){}
+    var st=$("cs-lang-state"); if(st) st.textContent = "当前：" + (l==="zh"?"简体中文":"English") + "。";
+    refreshLangUI();
+    toast("语言已切换为 " + (l==="zh"?"简体中文":"English"));
+  }
+
+  /* ---------- 壁纸 ---------- */
+  window.__applyWallpaper = function(){
+    var home=$("home"); if(!home) return;
+    if(window.HomeWallpaper){
+      home.style.backgroundImage = "url("+window.HomeWallpaper+")";
+      home.style.backgroundSize = "cover";
+      home.style.backgroundPosition = "center";
+    } else {
+      home.style.backgroundImage = "";
+      home.style.backgroundSize = "";
+      home.style.backgroundPosition = "";
+    }
+  };
+
+  /* ---------- 桌面排版列表渲染 ---------- */
+  function renderLayoutList(){
+    var host=$("cs-home-layout"); if(!host) return;
+    host.innerHTML="";
+    MANAGEABLE.forEach(function(a){
+      var row=document.createElement("div");
+      row.style.cssText="display:flex;align-items:center;gap:8px;padding:6px 0;font-size:13px;color:var(--text,#202124)";
+      var hid = window.homeLayout.hidden[a.id] ? "" : "checked";
+      var name = (window.homeLayout.renamed && window.homeLayout.renamed[a.id]) ? window.homeLayout.renamed[a.id] : a.name;
+      row.innerHTML =
+        '<label style="display:flex;align-items:center;gap:6px;flex:0 0 auto">'+
+          '<input type="checkbox" data-hide="'+a.id+'" '+hid+'/> 显示'+
+        '</label>'+
+        '<input data-rename="'+a.id+'" value="'+name.replace(/"/g,'&quot;')+'" style="flex:1;min-width:0;padding:4px 6px;border:1px solid #dadce0;border-radius:4px;font-size:12px"/>';
+      host.appendChild(row);
+    });
+    // 自定义应用：带卸载
+    (window.customApps||[]).forEach(function(a){
+      var row=document.createElement("div");
+      row.style.cssText="display:flex;align-items:center;gap:8px;padding:6px 0;font-size:13px;color:var(--text,#202124)";
+      row.innerHTML =
+        '<span style="flex:0 0 auto">'+(a.ic||'📱')+'</span>'+
+        '<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+a.name+'</span>'+
+        '<span data-uninstall="'+a.id+'" style="flex:0 0 auto;color:#d93025;cursor:pointer;font-size:12px">卸载</span>';
+      host.appendChild(row);
+    });
+    // 绑定
+    host.querySelectorAll("[data-hide]").forEach(function(cb){
+      cb.onchange=function(){
+        var id=cb.getAttribute("data-hide");
+        window.homeLayout.hidden[id] = !cb.checked;
+        if(window.renderDesktop) window.renderDesktop();
+      };
+    });
+    host.querySelectorAll("[data-rename]").forEach(function(inp){
+      inp.onchange=function(){
+        var id=inp.getAttribute("data-rename");
+        var v=inp.value.trim();
+        if(v) window.homeLayout.renamed[id]=v; else delete window.homeLayout.renamed[id];
+        if(window.renderDesktop) window.renderDesktop();
+        toast("名称已更新");
+      };
+    });
+    host.querySelectorAll("[data-uninstall]").forEach(function(sp){
+      sp.onclick=function(){
+        var id=sp.getAttribute("data-uninstall");
+        window.customApps=(window.customApps||[]).filter(function(x){return x.id!==id});
+        if(window.renderDesktop) window.renderDesktop();
+        renderLayoutList(); renderCustomList();
+        toast("已卸载自定义应用");
+      };
+    });
+  }
+
+  function renderCustomList(){
+    var host=$("cs-ca-list"); if(!host) return;
+    var list=window.customApps||[];
+    host.innerHTML = list.length ? ("已添加：" + list.map(function(a){return a.name}).join("、")) : "";
+  }
+
+  /* ---------- 添加自定义应用 ---------- */
+  function addCustomApp(){
+    var name=($("cs-ca-name").value||"").trim();
+    var ic=(($("cs-ca-ic").value)||"🚀").trim()||"🚀";
+    var html=$("cs-ca-html").value||"";
+    if(!name){ toast("请填写应用名称", false); return; }
+    if(!html.trim()){ toast("请填写页面内容 HTML", false); return; }
+    var id="capp_"+(Date.now())+"_"+Math.floor(Math.random()*1000);
+    window.customApps.push({id:id,name:name.slice(0,12),ic:ic,bg:"#5f6368",html:html});
+    if(window.renderDesktop) window.renderDesktop();
+    $("cs-ca-name").value=""; $("cs-ca-html").value="";
+    renderLayoutList(); renderCustomList();
+    toast("已添加应用：" + name);
+  }
+
+  /* 打开自定义应用页面 */
+  window.openCustomApp = function(id){
+    var a=(window.customApps||[]).filter(function(x){return x.id===id})[0];
+    if(!a) return;
+    var title=$("customapp-title"); if(title) title.textContent=a.name;
+    var fr=$("customapp-frame"); if(fr) fr.srcdoc=a.html;
+    if(window.openApp){ try{ window.stack && window.stack.push("customapp"); }catch(e){} }
+    var p=$("page-customapp"); if(p) p.classList.add("active");
+  };
+  // 返回键：关闭自定义应用页
+  document.addEventListener("click", function(e){
+    var t=e.target;
+    if(t && t.closest && t.closest('#page-customapp [data-back]')){
+      var p=$("page-customapp"); if(p) p.classList.remove("active");
+    }
+  });
+
+  /* ---------- 初始化绑定 ---------- */
+  function initPersonalize(){
+    var wf=$("cs-wall-file");
+    if(wf) wf.onchange=function(){
+      var f=wf.files && wf.files[0]; if(!f) return;
+      var r=new FileReader();
+      r.onload=function(){ window.HomeWallpaper=r.result; if(window.__applyWallpaper) window.__applyWallpaper(); toast("壁纸已应用"); };
+      r.readAsDataURL(f);
+    };
+    var wc=$("cs-wall-clear");
+    if(wc) wc.onclick=function(){ window.HomeWallpaper=null; if(window.__applyWallpaper) window.__applyWallpaper(); if(wf) wf.value=""; toast("已恢复默认壁纸"); };
+
+    var ca=$("cs-ca-add"); if(ca) ca.onclick=addCustomApp;
+
+    renderLayoutList(); renderCustomList();
+
+    // 每次打开系统设置分页时刷新列表
+    document.addEventListener("click", function(){
+      var panel=document.querySelector('.cs-panel[data-cspanel="sys"]');
+      if(panel && panel.classList.contains("active")){ renderLayoutList(); renderCustomList();
+      }
+    });
+  }
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded", initPersonalize); else setTimeout(initPersonalize,0);
+
+  /* 启动即用中文重绘桌面/设置：首段脚本首次 renderDesktop 时 window.ta 尚未定义，
+     导致图标停留英文；语言锁定后补一次重绘，确保全系统中文生效。 */
+  function __applyZhOnBoot(){
+    window.PhoneLang='zh';
+    try{ if(window.renderDesktop) window.renderDesktop(); }catch(e){}
+    try{ if(window.renderSettings) window.renderSettings('main'); }catch(e){}
+  }
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded", function(){ setTimeout(__applyZhOnBoot,0); }); else setTimeout(__applyZhOnBoot,0);
+})();
+
+</script>
